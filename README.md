@@ -3,8 +3,9 @@
 Small PS5 payload for switching the ShellUI system language.
 
 ## Build
-It needs [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk).  
-The required `elfldr` source files are vendored in `third_party/elfldr`.
+
+It needs [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk).
+The modified `elfldr` source files are included in `third_party/elfldr`.
 
 ```bash
 make
@@ -17,38 +18,33 @@ smaller set, override `LANGUAGES` with `code:id` pairs:
 make LANGUAGES="en-US:1 zh-Hans:11"
 ```
 
-By default, the Makefile uses the vendored `elfldr` files. Override it if you want to build against another checkout:
-
-```bash
-make ELFLDR_DIR=/path/to/ps5-elfldr
-```
-
 ## Output
 
 ```text
-build/ps5-syslang-ja.elf
-build/ps5-syslang-en-US.elf
+build/syslang-ja.elf
+build/syslang-en-US.elf
 ...
-build/ps5-syslang-uk.elf
+build/syslang-uk.elf
 ```
 
 Intermediate hook build files are kept under `hook-build/`.
 
 ## Usage
+
 Send the ELF for the target language code to `ps5-elfldr` (9021 port or `Payload Manager`). The loader finds `SceShellUI` and injects the embedded hook.
 
 Examples:
 
 ```text
-build/ps5-syslang-en-US.elf    English (United States)
-build/ps5-syslang-zh-Hans.elf  Chinese (Simplified)
+build/syslang-en-US.elf    English (United States)
+build/syslang-zh-Hans.elf  Chinese (Simplified)
 ```
 
-## Warnings
-- This payload may trigger a ShellUI software error, even when the language change succeeds. Avoid sending it repeatedly; repeated injections appear to increase the chance of an error.
-- On JP region-locked consoles, the system language would revert to Japanese after a reboot. Other regions should keep the changed language.
+On JP region-locked consoles, the system language reverts to Japanese after a
+reboot. Other regions should keep the changed language.
 
 ## Languages
+
 Language IDs are fixed at build time. No runtime config file is read.
 
 ```text
@@ -86,13 +82,17 @@ Language IDs are fixed at build time. No runtime config file is read.
 ```
 
 ## Others
+
 Notifications are only shown for errors or when the target language is already active.
 
 ## Credits
-- **[etaHEN](https://github.com/etaHEN/etaHEN):** For the method to hook ShellUI.
-- **[ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr):** For the method to spawn the hook payload.
-- **[ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk):** For building the payload.
+
+- **[etaHEN](https://github.com/etaHEN/etaHEN):** Reference for the ShellUI hooking method.
+- **[ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr):** by John Törnblom. Vendored ELF loader code, adapted for this project.
+- **[ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk):** by John Törnblom and contributors. Payload SDK and runtime.
 - **老拾:** For providing Y2JB backup with the JP region account and testing on FW 12.20.
 
 ## License
-GPL-3.0-or-later
+
+[GPL-3.0-or-later](LICENSE). See the [vendored-code notice](third_party/elfldr/NOTICE.md)
+for upstream copyright and modification details.

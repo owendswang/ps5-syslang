@@ -14,6 +14,11 @@ You should have received a copy of the GNU General Public License
 along with this program; see the file COPYING. If not, see
 <http://www.gnu.org/licenses/>.  */
 
+#include "../../src/syslang_log.h"
+
+#ifdef SYSLANG_INJECTION_HOST_TEST
+#include "../../tests/injection_platform.h"
+#else
 #include <elf.h>
 #include <fcntl.h>
 #include <netinet/in.h>
@@ -38,6 +43,8 @@ along with this program; see the file COPYING. If not, see
 #include "elfldr.h"
 #include "log.h"
 #include "pt.h"
+#include "thread_bootstrap.h"
+#include "../../src/hook_args.h"
 
 
 #ifndef IPV6_2292PKTOPTIONS
@@ -140,7 +147,7 @@ elfldr_sanity_check(uint8_t *elf, size_t elf_size) {
  * Load an ELF into the address space of a process with the given pid.
  **/
 static intptr_t
-elfldr_load(pid_t pid, uint8_t *elf) {
+elfldr_load(pid_t pid, uint8_t *elf, struct elfldr_injection *injection) {
   Elf64_Ehdr *ehdr = (Elf64_Ehdr*)elf;
   Elf64_Phdr *phdr = (Elf64_Phdr*)(elf + ehdr->e_phoff);
   Elf64_Shdr *shdr = (Elf64_Shdr*)(elf + ehdr->e_shoff);
@@ -179,8 +186,8 @@ elfldr_load(pid_t pid, uint8_t *elf) {
     return 0;
   }
 
-  if(!(ctx.base_mirror=malloc(ctx.base_size))) {
-    LOG_PERROR("malloc");
+  if(!(ctx.base_mirror=calloc(1, ctx.base_size))) {
+    LOG_PERROR("calloc");
     return 0;
   }
 
@@ -190,6 +197,10 @@ elfldr_load(pid_t pid, uint8_t *elf) {
     LOG_PT_PERROR(pid, "pt_mmap");
     free(ctx.base_mirror);
     return 0;
+  }
+  if(injection) {
+    injection->image = ctx.base_addr;
+    injection->image_size = ctx.base_size;
   }
 
   // Parse program headers.
@@ -253,7 +264,9 @@ elfldr_load(pid_t pid, uint8_t *elf) {
   free(ctx.base_mirror);
 
   if(error) {
-    pt_munmap(pid, ctx.base_addr, ctx.base_size);
+    if(!pt_munmap(pid, ctx.base_addr, ctx.base_size) && injection) {
+      injection->image = 0;
+    }
     return 0;
   }
 
@@ -358,7 +371,7 @@ elfldr_prepare_exec(pid_t pid, uint8_t *elf) {
     return -1;
   }
 
-  if(!(entry=elfldr_load(pid, elf))) {
+  if(!(entry=elfldr_load(pid, elf, NULL))) {
     LOG_PUTS("elfldr_load failed");
     return -1;
   }
@@ -381,7 +394,237 @@ elfldr_prepare_exec(pid_t pid, uint8_t *elf) {
   return 0;
 }
 
+#endif /* !SYSLANG_INJECTION_HOST_TEST */
 
+int
+elfldr_resolve_language_args(pid_t pid, struct syslang_hook_args *args) {
+  unsigned int mono_handle;
+  if(kernel_dynlib_handle(pid, "libmonosgen-2.0.sprx", &mono_handle)) {
+    return -1;
+  }
+#if SYSLANG_LOGGING
+  args->format = kernel_dynlib_dlsym(pid, 0x2, "vsnprintf");
+  args->debug_out = kernel_dynlib_dlsym(pid, 0x2001, "sceKernelDebugOutText");
+  if(!args->format || !args->debug_out) return -1;
+#endif
+#define RESOLVE_MONO(name) \
+  if(!(args->name = kernel_dynlib_dlsym(pid, mono_handle, #name))) return -1;
+  SYSLANG_MONO_EXPORTS(RESOLVE_MONO)
+#undef RESOLVE_MONO
+  return 0;
+}
+
+
+static intptr_t
+elfldr_language_args(pid_t pid, const struct syslang_hook_args *args,
+                     struct elfldr_injection *injection) {
+  intptr_t addr = pt_mmap(pid, 0, PAGE_SIZE, PROT_READ | PROT_WRITE,
+                          MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+  if(addr == -1) return 0;
+  injection->args = addr;
+  if(pt_copyin(pid, args, addr, sizeof(*args))) return 0;
+  return addr;
+}
+
+
+#ifdef SYSLANG_VERIFY_UNMAP
+/* Test instrumentation: observe before a resumed UI can reuse the addresses. */
+static void
+elfldr_verify_unmap(pid_t pid, intptr_t addr, size_t size, intptr_t reference) {
+  unsigned int pages = 0, unmapped = 0;
+  for(size_t offset = 0; offset < size; offset += PAGE_SIZE) {
+    ++pages;
+    if(kernel_get_vmem_protection(pid, addr + offset, 1) == -1) ++unmapped;
+  }
+  int reference_prot = kernel_get_vmem_protection(pid, reference, 1);
+  printf("[syslang-inject] unmap_check addr=%#lx bytes=%zu pages=%u unmapped=%u reference_prot=%#x\n",
+         addr, size, pages, unmapped, reference_prot);
+}
+#define VERIFY_UNMAP(pid, addr, size, reference) elfldr_verify_unmap(pid, addr, size, reference)
+#else
+#define VERIFY_UNMAP(pid, addr, size, reference) ((void)0)
+#endif
+
+/* Caller owns the stopped thread and has selected the scratch stack. */
+static int
+elfldr_release_preserved(pid_t pid, struct elfldr_injection *injection,
+                         const struct reg *resume) {
+  int error = 0;
+  unsigned char red_zone[128];
+  if(pt_copyout(pid, resume->r_rsp - sizeof(red_zone), red_zone, sizeof(red_zone))) {
+    pt_setregs(pid, resume);
+    return -1;
+  }
+#define RELEASE(field, size) \
+  if(injection->field) { \
+    if(pt_munmap(pid, injection->field, (size))) error = -1; \
+    else { \
+      VERIFY_UNMAP(pid, injection->field, (size), resume->r_rip); \
+      injection->field = 0; \
+    } \
+  }
+  RELEASE(image, injection->image_size);
+  RELEASE(args, PAGE_SIZE);
+  RELEASE(bootstrap, 2 * PAGE_SIZE);
+  /* The last unmap must not execute a return on the freed scratch stack.
+   * Also preserve the original red zone if a syscall error wrapper uses it. */
+  if(pt_setregs(pid, resume)) return -1;
+  RELEASE(stack, 0x10000);
+#undef RELEASE
+  if(pt_copyin(pid, red_zone, resume->r_rsp - sizeof(red_zone), sizeof(red_zone))) {
+    error = -1;
+  }
+  return error;
+}
+#undef VERIFY_UNMAP
+
+
+static int
+elfldr_prepare_preserved(pid_t pid, uint8_t *elf, const struct syslang_hook_args *hook_args,
+                         struct elfldr_injection *injection) {
+  const size_t stack_size = 0x10000;
+  struct reg original, launch;
+  struct thread_bootstrap state = {0};
+  intptr_t stack = 0, mapping = 0, entry, args;
+  size_t code_size = syslang_bootstrap_end - syslang_bootstrap_start;
+  unsigned char *code = NULL;
+
+  memset(injection, 0, sizeof(*injection));
+  if(pt_getregs(pid, &original)) {
+    return -1;
+  }
+  injection->thread_id = pt_get_thread_id(pid);
+  injection->original_rsp = original.r_rsp;
+  if(injection->thread_id <= 0) return -1;
+  if(code_size > PAGE_SIZE || !(code = malloc(code_size))) {
+    return -1;
+  }
+  /* Remote helper calls must not overwrite the interrupted thread's red zone. */
+  stack = pt_mmap(pid, 0, stack_size, PROT_READ | PROT_WRITE,
+                  MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+  if(stack == -1) {
+    free(code);
+    return -1;
+  }
+  injection->stack = stack;
+  launch = original;
+  SYSLANG_LOG("[syslang-inject] original rip=%#lx rsp=%#lx scratch=%#lx\n",
+         original.r_rip, original.r_rsp, stack);
+  launch.r_rsp = stack + stack_size - 0x108;
+  if(pt_setregs(pid, &launch)) {
+    goto fail;
+  }
+  if(!(entry = elfldr_load(pid, elf, injection)) ||
+     !(args = elfldr_language_args(pid, hook_args, injection))) {
+    goto fail;
+  }
+  SYSLANG_LOG("[syslang-inject] entry=%#lx args=%#lx\n", entry, args);
+  mapping = pt_mmap(pid, 0, 2 * PAGE_SIZE, PROT_READ | PROT_WRITE,
+                    MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+  if(mapping == -1) {
+    mapping = 0;
+    goto fail;
+  }
+  injection->bootstrap = mapping;
+  state.r15 = original.r_r15;
+  state.r14 = original.r_r14;
+  state.r13 = original.r_r13;
+  state.r12 = original.r_r12;
+  state.r11 = original.r_r11;
+  state.r10 = original.r_r10;
+  state.r9 = original.r_r9;
+  state.r8 = original.r_r8;
+  state.rdi = original.r_rdi;
+  state.rsi = original.r_rsi;
+  state.rbp = original.r_rbp;
+  state.rbx = original.r_rbx;
+  state.rdx = original.r_rdx;
+  state.rcx = original.r_rcx;
+  state.rax = original.r_rax;
+  state.rsp = original.r_rsp;
+  state.rflags = original.r_rflags;
+  state.entry = entry;
+  state.args = args;
+  state.status = -1;
+  memcpy(code, syslang_bootstrap_start, code_size);
+  memcpy(code + (syslang_bootstrap_rip - syslang_bootstrap_start),
+         &original.r_rip, sizeof(original.r_rip));
+  intptr_t state_addr = mapping + PAGE_SIZE;
+  memcpy(code + (syslang_bootstrap_state - syslang_bootstrap_start),
+         &state_addr, sizeof(state_addr));
+  if(pt_copyin(pid, code, mapping, code_size) ||
+     pt_copyin(pid, &state, mapping + PAGE_SIZE, sizeof(state)) ||
+     /* kernel_mprotect changes a whole VM entry without splitting it.
+      * First split code from writable state through the real syscall. */
+     pt_mprotect(pid, mapping, PAGE_SIZE, PROT_READ) ||
+     kernel_mprotect(pid, mapping, PAGE_SIZE, PROT_READ | PROT_EXEC)) {
+    goto fail;
+  }
+  int code_prot = kernel_get_vmem_protection(pid, mapping, PAGE_SIZE);
+  int state_prot = kernel_get_vmem_protection(pid, state_addr, PAGE_SIZE);
+  SYSLANG_LOG("[syslang-inject] code_prot=%#x state_prot=%#x\n", code_prot, state_prot);
+  if(code_prot != (PROT_READ | PROT_EXEC) ||
+     state_prot != (PROT_READ | PROT_WRITE)) {
+    LOG_PUTS("bootstrap code/state protections are not isolated");
+    goto fail;
+  }
+  launch.r_rip = mapping;
+  launch.r_rsp = stack + stack_size - 0x100;
+  launch.r_rdi = mapping + PAGE_SIZE;
+  if(pt_setregs(pid, &launch)) {
+    goto fail;
+  }
+  injection->status_addr = mapping + PAGE_SIZE + BOOT_STATUS;
+  SYSLANG_LOG("[syslang-inject] bootstrap=%#lx state=%#lx restore=%#lx\n",
+         mapping, mapping + PAGE_SIZE, original.r_rip);
+  free(code);
+  return 0;
+
+fail:
+  launch = original;
+  launch.r_rsp = stack + stack_size - 0x108;
+  int cleanup_error = pt_setregs(pid, &launch) ? -1 :
+                      elfldr_release_preserved(pid, injection, &original);
+  (void)cleanup_error;
+  pt_setregs(pid, &original);
+  SYSLANG_LOG("[syslang-inject] setup_cleanup_result=%d image=%#lx args=%#lx stack=%#lx bootstrap=%#lx\n",
+         cleanup_error, injection->image, injection->args, injection->stack, injection->bootstrap);
+  free(code);
+  return -1;
+}
+
+
+int
+elfldr_cleanup_preserved(pid_t pid, struct elfldr_injection *injection) {
+  struct reg resume, scratch;
+  int status = -1;
+  if(!injection->status_addr || !injection->stack ||
+     kernel_proc_copyout(pid, injection->status_addr, &status, sizeof(status)) ||
+     status == -1) return -1;
+  /* A completion word alone is insufficient: the restore trampoline still
+   * needs its state page. Reacquire the same original wait frame first. */
+  if(pt_attach_event_wait(pid, 5000)) return -1;
+  int error = -1;
+  if(pt_get_thread_id(pid) != injection->thread_id ||
+     pt_getregs(pid, &resume) || resume.r_rsp != injection->original_rsp) {
+    LOG_PUTS("cleanup deferred: original thread has not returned to its wait frame");
+    goto detach;
+  }
+  scratch = resume;
+  scratch.r_rsp = injection->stack + 0x10000 - 0x108;
+  if(pt_setregs(pid, &scratch)) goto detach;
+  error = elfldr_release_preserved(pid, injection, &resume);
+  if(error) pt_setregs(pid, &resume);
+  if(!error) injection->status_addr = 0;
+detach:
+  if(pt_detach(pid, 0)) error = -1;
+  SYSLANG_LOG("[syslang-inject] cleanup_result=%d image=%#lx args=%#lx stack=%#lx bootstrap=%#lx\n",
+         error, injection->image, injection->args, injection->stack, injection->bootstrap);
+  return error;
+}
+
+
+#ifndef SYSLANG_INJECTION_HOST_TEST
 /**
  * Set the name of a process.
  **/
@@ -396,7 +639,7 @@ elfldr_set_procname(pid_t pid, const char* name) {
   }
 
   pt_copyin(pid, name, buf, strlen(name)+1);
-  pt_syscall(pid, SYS_thr_set_name, -1, buf);
+  pt_syscall(pid, SYS_thr_set_name, -1, buf, 0, 0, 0, 0);
   pt_msync(pid, buf, PAGE_SIZE, MS_SYNC);
   pt_munmap(pid, buf, PAGE_SIZE);
 
@@ -436,8 +679,9 @@ elfldr_raise_privileges(pid_t pid) {
 /**
  * Execute an ELF inside the process with the given pid.
  **/
-int
-elfldr_exec(pid_t pid, int stdio, uint8_t* elf) {
+static int
+elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *injection,
+                 const struct syslang_hook_args *hook_args) {
   uint8_t caps[16];
   intptr_t jaildir;
   intptr_t rootdir;
@@ -482,7 +726,8 @@ elfldr_exec(pid_t pid, int stdio, uint8_t* elf) {
     pt_close(pid, stdio);
   }
 
-  if(elfldr_prepare_exec(pid, elf)) {
+  if(injection ? elfldr_prepare_preserved(pid, elf, hook_args, injection)
+               : elfldr_prepare_exec(pid, elf)) {
     error = -1;
   }
 
@@ -511,6 +756,17 @@ elfldr_exec(pid_t pid, int stdio, uint8_t* elf) {
   }
 
   return error;
+}
+
+int
+elfldr_exec(pid_t pid, int stdio, uint8_t *elf) {
+  return elfldr_exec_impl(pid, stdio, elf, NULL, NULL);
+}
+
+int
+elfldr_exec_preserved(pid_t pid, uint8_t *elf, const struct syslang_hook_args *args,
+                      struct elfldr_injection *injection) {
+  return elfldr_exec_impl(pid, -1, elf, injection, args);
 }
 
 
@@ -649,7 +905,7 @@ elfldr_spawn(int stdio, char* const argv[], uint8_t* elf, size_t payload_size) {
   // The proc is now in the STOP state, with the instruction pointer pointing
   // at the libkernel entry. Let the kernel assign process parameters accessed
   // via sceKernelGetProcParam()
-  if(pt_syscall(pid, 599)) {
+  if(pt_syscall(pid, 599, 0, 0, 0, 0, 0, 0)) {
     LOG_PT_PERROR(pid, "sys_dynlib_process_needed_and_relocate");
     pt_detach(pid, SIGKILL);
     return -1;
@@ -826,3 +1082,4 @@ elfldr_read(int fd, uint8_t** elf, size_t* elf_size) {
 
   return 0;
 }
+#endif /* !SYSLANG_INJECTION_HOST_TEST */

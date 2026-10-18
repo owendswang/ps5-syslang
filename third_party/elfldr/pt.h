@@ -22,12 +22,15 @@ along with this program; see the file COPYING. If not, see
 
 
 int pt_attach(pid_t pid);
+/* Returns with the target stopped only at a checked event-flag wait site. */
+int pt_attach_event_wait(pid_t pid, int timeout_ms);
 int pt_detach(pid_t pid, int sig);
 int pt_step(pid_t pid);
 int pt_continue(pid_t pid, int sig);
 
 int pt_getregs(pid_t pid, struct reg *r);
 int pt_setregs(pid_t pid, const struct reg *r);
+int pt_get_thread_id(pid_t pid);
 
 int pt_copyin(pid_t pid, const void* buf, intptr_t addr, size_t len);
 int pt_copyout(pid_t pid, intptr_t addr, void* buf, size_t len);
@@ -42,7 +45,8 @@ short pt_getshort(pid_t pid, intptr_t addr);
 int   pt_getint(pid_t pid, intptr_t addr);
 long  pt_getlong(pid_t pid, intptr_t addr);
 
-long pt_syscall(pid_t pid, int sysno, ...);
+long pt_syscall(pid_t pid, int sysno, uint64_t a0, uint64_t a1, uint64_t a2,
+                uint64_t a3, uint64_t a4, uint64_t a5);
 intptr_t pt_resolve(pid_t pid, const char* nid);
 
 intptr_t pt_mmap(pid_t pid, intptr_t addr, size_t len, int prot, int flags,

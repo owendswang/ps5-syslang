@@ -16,6 +16,8 @@ along with this program; see the file COPYING. If not, see
 
 #pragma once
 
+#include "../../src/syslang_log.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -28,6 +30,7 @@ along with this program; see the file COPYING. If not, see
 /**
  * Log to stdout and klog
  **/
+#if SYSLANG_LOGGING
 #define LOG_PUTS(s) {					\
     puts(s);						\
     klog_puts(s);					\
@@ -47,3 +50,9 @@ along with this program; see the file COPYING. If not, see
     printf("%s:%d:%s: %s\n", __FILE__, __LINE__, s, strerror(pt_errno(pid))); \
     klog_printf("%s:%d:%s: %s\n", __FILE__, __LINE__, s, strerror(pt_errno(pid))); \
   }
+#else
+#define LOG_PUTS(...) ((void)0)
+#define LOG_PRINTF(...) ((void)0)
+#define LOG_PERROR(...) ((void)0)
+#define LOG_PT_PERROR(...) ((void)0)
+#endif

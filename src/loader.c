@@ -6,9 +6,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <ps5/kernel.h>
 
 #include "elfldr.h"
 #include "pt.h"
+#include "hook_args.h"
+#include "syslang_log.h"
 
 extern unsigned char shellui_hook_elf[];
 extern unsigned int shellui_hook_elf_len;
@@ -142,6 +145,7 @@ static int is_valid_language_id(int language_id)
 
 int main(void)
 {
+  setvbuf(stdout, NULL, _IONBF, 0);
   int language_id = LANGUAGE_ID;
   int current_language_id = -1;
 
@@ -170,15 +174,46 @@ int main(void)
     return 1;
   }
 
-  if (pt_attach(pid)) {
-    notify("pt_attach failed");
+  struct syslang_hook_args hook_args = {0};
+  if (elfldr_resolve_language_args(pid, &hook_args)) {
+    notify("could not resolve ShellUI language hook exports");
     return 1;
   }
+  SYSLANG_LOG("[ps5-syslang-loader] attaching pid=%d target=%d\n", pid, language_id);
+  if (pt_attach_event_wait(pid, 5000)) {
+    notify("could not acquire a verified ShellUI wait site");
+    return 1;
+  }
+  SYSLANG_LOG("[ps5-syslang-loader] attached pid=%d\n", pid);
 
   // log_line("injecting hook ELF into pid=%d", pid);
 
-  if (elfldr_exec(pid, -1, shellui_hook_elf)) {
-    notify("elfldr_exec failed");
+  struct elfldr_injection injection = {0};
+  if (elfldr_exec_preserved(pid, shellui_hook_elf, &hook_args, &injection)) {
+    notify("preserved injection failed");
+    return 1;
+  }
+
+  int status = -1;
+  for (int i = 0; i < 100 && status == -1; ++i) {
+    if (kernel_proc_copyout(pid, injection.status_addr, &status, sizeof(status))) {
+      notify("failed to read hook completion status");
+      return 1;
+    }
+    if (status == -1) {
+      usleep(50000);
+    }
+  }
+  SYSLANG_LOG("[ps5-syslang-loader] pid=%d target=%d hook_result=%#x\n",
+         pid, language_id, status);
+  /* Managed exceptions also return normally and must release their mappings.
+   * A timeout leaves memory intact because the hook may still be using it. */
+  if (status != -1 && elfldr_cleanup_preserved(pid, &injection)) {
+    notify("language hook returned, but resource cleanup failed");
+    return 1;
+  }
+  if (status != 0) {
+    notify("hook failed or timed out (%#x)", status);
     return 1;
   }
 
