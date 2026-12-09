@@ -12,13 +12,18 @@ lang_id = $(word 2,$(subst :, ,$(1)))
 ELFS := $(foreach lang,$(LANGUAGES),$(BUILD_DIR)/syslang-$(call lang_code,$(lang)).elf)
 HOOK_ELFS := $(foreach lang,$(LANGUAGES),$(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(lang)).elf)
 EMBEDDEDS := $(foreach lang,$(LANGUAGES),$(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(lang)).c)
+HOME_HOOK_ELF := $(INTERMEDIATE_DIR)/shellui-home.elf
+HOME_EMBEDDED := $(INTERMEDIATE_DIR)/shellui-home.c
 ELFLDR_DIR ?= third_party/elfldr
 HOST_CC ?= cc
 
 SYSLANG_DEBUG ?= 0
 SYSLANG_LOGGING ?= $(SYSLANG_DEBUG)
 SYSLANG_DIAGNOSTIC ?= 0
-BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)-$(SYSLANG_DIAGNOSTIC)
+SYSLANG_GO_HOME ?= 1
+SYSLANG_GO_HOME_DELAY_MS ?= 1000
+SYSLANG_GO_HOME_DEBUG ?= 0
+BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)-$(SYSLANG_DIAGNOSTIC)-$(SYSLANG_GO_HOME)-$(SYSLANG_GO_HOME_DELAY_MS)-$(SYSLANG_GO_HOME_DEBUG)
 BUILD_FLAGS := -O0 -DSYSLANG_LOGGING=$(SYSLANG_LOGGING) -DSYSLANG_DIAGNOSTIC=$(SYSLANG_DIAGNOSTIC)
 ifeq ($(SYSLANG_DEBUG),1)
 BUILD_FLAGS += -g
@@ -27,13 +32,19 @@ BUILD_FLAGS += -g0 -Wl,--strip-debug
 endif
 
 CXXFLAGS := -Wall -Werror $(BUILD_FLAGS) -std=c++17 -Isrc
-CFLAGS := -Wall -Werror $(BUILD_FLAGS) -I$(ELFLDR_DIR)
+CFLAGS := -Wall -Werror $(BUILD_FLAGS) -I$(ELFLDR_DIR) -DSYSLANG_GO_HOME=$(SYSLANG_GO_HOME) -DSYSLANG_GO_HOME_DELAY_MS=$(SYSLANG_GO_HOME_DELAY_MS) -DSYSLANG_GO_HOME_DEBUG=$(SYSLANG_GO_HOME_DEBUG)
 HOOK_FLAGS := -nostdlib -nostartfiles -shared -fPIC -ffreestanding -fno-exceptions -fno-rtti -fvisibility=hidden -Wl,-T,src/hook.ld -Wl,-Bsymbolic -Wl,--no-undefined
 LDLIBS := -lSceSystemService -lkernel_sys
 
 all: $(ELFS)
 
-.SECONDARY: $(HOOK_ELFS) $(EMBEDDEDS)
+.SECONDARY: $(HOOK_ELFS) $(EMBEDDEDS) $(HOME_HOOK_ELF) $(HOME_EMBEDDED)
+
+$(HOME_HOOK_ELF): src/main.cpp src/hook_args.h src/syslang_log.h src/hook.ld Makefile $(BUILD_CONFIG) | $(INTERMEDIATE_DIR)
+	$(CXX) $(CXXFLAGS) $(HOOK_FLAGS) -DSYSLANG_HOOK_HOME=1 -o $@ src/main.cpp
+
+$(HOME_EMBEDDED): $(HOME_HOOK_ELF)
+	xxd -i -n shellui_home_elf $< > $@
 
 $(BUILD_DIR):
 	mkdir -p $@
@@ -52,7 +63,7 @@ $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).elf: src/main.cpp src/ho
 $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c: $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).elf
 	xxd -i -n shellui_hook_elf $$< > $$@
 
-$(BUILD_DIR)/syslang-$(call lang_code,$(1)).elf: src/loader.c src/hook_args.h src/syslang_log.h $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c $$(ELFLDR_DIR)/elfldr.c $$(ELFLDR_DIR)/elfldr.h $$(ELFLDR_DIR)/log.h $$(ELFLDR_DIR)/pt.c $$(ELFLDR_DIR)/pt.h $$(ELFLDR_DIR)/thread_bootstrap.S $$(ELFLDR_DIR)/thread_bootstrap.h Makefile $(BUILD_CONFIG) | $(BUILD_DIR)
+$(BUILD_DIR)/syslang-$(call lang_code,$(1)).elf: src/loader.c src/hook_args.h src/syslang_log.h $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c $(HOME_EMBEDDED) $$(ELFLDR_DIR)/elfldr.c $$(ELFLDR_DIR)/elfldr.h $$(ELFLDR_DIR)/log.h $$(ELFLDR_DIR)/pt.c $$(ELFLDR_DIR)/pt.h $$(ELFLDR_DIR)/thread_bootstrap.S $$(ELFLDR_DIR)/thread_bootstrap.h Makefile $(BUILD_CONFIG) | $(BUILD_DIR)
 	$$(CC) $$(CFLAGS) -DLANGUAGE_ID=$(call lang_id,$(1)) -o $$@ $$(filter %.c %.S,$$^) $$(LDLIBS)
 endef
 

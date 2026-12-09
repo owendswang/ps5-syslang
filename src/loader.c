@@ -18,6 +18,19 @@ extern unsigned int shellui_hook_elf_len;
 extern int sceSystemServiceParamGetInt(int param_id, int *value);
 extern int sceKernelSendNotificationRequest(int device, void *request, size_t size, int blocking);
 extern int sceKernelDebugOutText(int channel, const char *text);
+extern unsigned char shellui_home_elf[];
+extern unsigned int shellui_home_elf_len;
+
+#ifndef SYSLANG_GO_HOME
+#define SYSLANG_GO_HOME 1
+#endif
+#ifndef SYSLANG_GO_HOME_DEBUG
+#define SYSLANG_GO_HOME_DEBUG 0
+#endif
+/* The language change reloads ShellUI asynchronously and reopens Settings. */
+#ifndef SYSLANG_GO_HOME_DELAY_MS
+#define SYSLANG_GO_HOME_DELAY_MS 1000
+#endif
 
 #ifndef LANGUAGE_ID
 #define LANGUAGE_ID 11
@@ -143,6 +156,55 @@ static int is_valid_language_id(int language_id)
   return language_id >= 0 && language_id < (int)ARRAY_SIZE(kLanguageTexts);
 }
 
+/* Attach, inject and wait for the hook's status word (-1 on timeout).
+ * Returns nonzero, after notifying, when the injection itself failed. */
+static int run_hook_elf(pid_t pid, uint8_t *elf, const struct syslang_hook_args *args,
+                        const char *what, int *status)
+{
+  *status = -1;
+  if (pt_attach_event_wait(pid, 5000)) {
+    notify("could not acquire a verified ShellUI wait site");
+    return 1;
+  }
+  SYSLANG_LOG("[ps5-syslang-loader] attached pid=%d for %s hook\n", pid, what);
+
+  struct elfldr_injection injection = {0};
+  if (elfldr_exec_preserved(pid, elf, args, &injection)) {
+    notify("preserved injection failed");
+    return 1;
+  }
+
+  for (int i = 0; i < 100 && *status == -1; ++i) {
+    if (kernel_proc_copyout(pid, injection.status_addr, status, sizeof(*status))) {
+      notify("failed to read hook completion status");
+      return 1;
+    }
+    if (*status == -1) {
+      usleep(50000);
+    }
+  }
+  SYSLANG_LOG("[ps5-syslang-loader] pid=%d %s hook_result=%#x\n", pid, what, *status);
+  /* Managed exceptions also return normally and must release their mappings.
+   * A timeout leaves memory intact because the hook may still be using it. */
+  if (*status != -1 && elfldr_cleanup_preserved(pid, &injection)) {
+    notify("%s hook returned, but resource cleanup failed", what);
+    return 1;
+  }
+  return 0;
+}
+
+static void navigate_to_home(pid_t pid, const struct syslang_hook_args *args)
+{
+  int status;
+  usleep(SYSLANG_GO_HOME_DELAY_MS * 1000);
+  if (run_hook_elf(pid, shellui_home_elf, args, "home", &status)) return;
+#if SYSLANG_GO_HOME_DEBUG
+  notify("home hook status=%d", status);
+#else
+  if (status != 0 && status != 10) notify("could not return home (%d)", status);
+#endif
+}
+
 int main(void)
 {
   setvbuf(stdout, NULL, _IONBF, 0);
@@ -161,7 +223,8 @@ int main(void)
     // log_line("failed to query current language via sceSystemServiceParamGetInt(%d); continuing", SCE_SYSTEM_SERVICE_PARAM_ID_LANG);
   //}
 
-  if (elfldr_sanity_check(shellui_hook_elf, shellui_hook_elf_len)) {
+  if (elfldr_sanity_check(shellui_hook_elf, shellui_hook_elf_len) ||
+      (SYSLANG_GO_HOME && elfldr_sanity_check(shellui_home_elf, shellui_home_elf_len))) {
     notify("embedded hook ELF is invalid");
     return 1;
   }
@@ -180,43 +243,17 @@ int main(void)
     return 1;
   }
   SYSLANG_LOG("[ps5-syslang-loader] attaching pid=%d target=%d\n", pid, language_id);
-  if (pt_attach_event_wait(pid, 5000)) {
-    notify("could not acquire a verified ShellUI wait site");
-    return 1;
-  }
-  SYSLANG_LOG("[ps5-syslang-loader] attached pid=%d\n", pid);
 
   // log_line("injecting hook ELF into pid=%d", pid);
 
-  struct elfldr_injection injection = {0};
-  if (elfldr_exec_preserved(pid, shellui_hook_elf, &hook_args, &injection)) {
-    notify("preserved injection failed");
-    return 1;
-  }
-
-  int status = -1;
-  for (int i = 0; i < 100 && status == -1; ++i) {
-    if (kernel_proc_copyout(pid, injection.status_addr, &status, sizeof(status))) {
-      notify("failed to read hook completion status");
-      return 1;
-    }
-    if (status == -1) {
-      usleep(50000);
-    }
-  }
-  SYSLANG_LOG("[ps5-syslang-loader] pid=%d target=%d hook_result=%#x\n",
-         pid, language_id, status);
-  /* Managed exceptions also return normally and must release their mappings.
-   * A timeout leaves memory intact because the hook may still be using it. */
-  if (status != -1 && elfldr_cleanup_preserved(pid, &injection)) {
-    notify("language hook returned, but resource cleanup failed");
-    return 1;
-  }
+  int status;
+  if (run_hook_elf(pid, shellui_hook_elf, &hook_args, "language", &status)) return 1;
   if (status != 0) {
     notify("hook failed or timed out (%#x)", status);
     return 1;
   }
 
   // log_line("injected; language switch hook is active");
+  if (SYSLANG_GO_HOME) navigate_to_home(pid, &hook_args);
   return 0;
 }

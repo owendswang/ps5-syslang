@@ -85,6 +85,16 @@ Language IDs are fixed at build time. No runtime config file is read.
 
 Notifications are only shown for errors or when the target language is already active.
 
+After the switch, ShellUI reloads into Settings. One second later the loader
+injects a second hook that closes Settings (`ShellApp.ExitApp`), so the console
+ends up on the home screen. Build options:
+
+```bash
+make SYSLANG_GO_HOME=0                 # stay on Settings, as before
+make SYSLANG_GO_HOME_DELAY_MS=2000     # wait longer before closing Settings
+make SYSLANG_GO_HOME_DEBUG=1           # show the home hook status as a notification
+```
+
 ## Credits
 
 - **[etaHEN](https://github.com/etaHEN/etaHEN):** Reference for the ShellUI hooking method.

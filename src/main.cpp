@@ -272,6 +272,54 @@ static int change_system_language(MonoImage *shellapp_image)
   return result;
 }
 
+#ifndef SYSLANG_HOOK_HOME
+#define SYSLANG_HOOK_HOME 0
+#endif
+
+/* Status codes reach the loader's debug notification. */
+enum {
+  HOME_EXITED_SHELL_APP = 0,
+  HOME_EXITED_LAYER = 10,
+  HOME_NO_APPSYSTEM = 20,
+  HOME_NO_METHODS = 21,
+  HOME_GET_LAST_FAILED = 22,
+  HOME_EXIT_APP_FAILED = 23,
+  HOME_LAYER_EXIT_FAILED = 24,
+};
+
+static int go_home(void)
+{
+  MonoAssembly *assembly = mono_domain_assembly_open(
+      g_root_domain, "/system_ex/common_ex/lib/Sce.Vsh.ShellUI.AppSystem.dll");
+  MonoImage *image = assembly ? mono_assembly_get_image(assembly) : nullptr;
+  if (!image) return HOME_NO_APPSYSTEM;
+
+  const char *ns = "Sce.Vsh.ShellUI.AppSystem";
+  MonoClass *manager = mono_class_from_name(image, ns, "ShellAppManager");
+  MonoClass *shell_app = mono_class_from_name(image, ns, "ShellApp");
+  MonoClass *mediator = mono_class_from_name(image, ns, "LayerMediator");
+  MonoMethod *get_last = manager ? mono_class_get_method_from_name(manager, "GetLastShellApp", 0) : nullptr;
+  MonoMethod *exit_app = shell_app ? mono_class_get_method_from_name(shell_app, "ExitApp", 0) : nullptr;
+  MonoMethod *layer_exit = mediator ? mono_class_get_method_from_name(mediator, "Exit", 2) : nullptr;
+  if (!get_last || !exit_app || !layer_exit) return HOME_NO_METHODS;
+
+  MonoObject *exception = nullptr;
+  MonoObject *app = mono_runtime_invoke(get_last, nullptr, nullptr, &exception);
+  if (exception) return HOME_GET_LAST_FAILED;
+  if (app) {
+    uint32_t handle = mono_gchandle_new(app, 1);
+    bool ok = invoke_method(exit_app, app, nullptr, "ShellApp::ExitApp");
+    mono_gchandle_free(handle);
+    return ok ? HOME_EXITED_SHELL_APP : HOME_EXIT_APP_FAILED;
+  }
+
+  int layer = 4;  // MediateLayer.ShellApp
+  uint8_t send_cronos_event = 0;
+  void *args[] = {&layer, &send_cronos_event};
+  return invoke_method(layer_exit, nullptr, args, "LayerMediator::Exit")
+             ? HOME_EXITED_LAYER : HOME_LAYER_EXIT_FAILED;
+}
+
 static int run_hook(void)
 {
   log_line("hook starting: language=%d", LANGUAGE_ID);
@@ -299,6 +347,8 @@ static int run_hook(void)
     log_line("Mono attach failed");
     return 1;
   }
+
+  if (SYSLANG_HOOK_HOME) return go_home();
 
   MonoAssembly *shellapp = mono_domain_assembly_open(
       g_root_domain,
