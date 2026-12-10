@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Kielenä on jo suomi"
+#define MSG_BAD_ELF "Virheellinen sisäinen hook-ELF"
+#define MSG_NO_SHELLUI "SceShellUI:ta ei löydy"
+#define MSG_EXPORTS "ShellUI:n tarvittavia funktioita ei löydy"
+#define MSG_WAIT_SITE "ShellUI:n odotuskohtaa ei voitu varmistaa"
+#define MSG_INJECTION "Hookin lisääminen epäonnistui"
+#define MSG_HOOK_STATUS "Hookin valmistumista ei voitu varmistaa"
+#define MSG_CLEANUP "Hookin resurssien vapautus epäonnistui"
+#define MSG_SCENE_STATUS "Edistymisnäytön tilaa ei voi lukea"
+#define MSG_HOME_INIT "Siirtymistä aloitusnäyttöön ei voitu alustaa"
+#define MSG_LOCALE_CHECK "Edistymisnäyttö suljettu, kieltä ei varmistettu"
+#define MSG_SCENE_TIMEOUT "Aikakatkaisu. Paluu aloitusnäyttöön ohitettu"
+#define MSG_WATCH_RELEASE "Siivous epäonnistui. Paluu aloitusnäyttöön ohitettu"
+#define MSG_SWITCH_FAILURE "Kielen vaihto tai tarkistus epäonnistui (%#x)"
+#define MSG_HOME_FAILURE "Kieli vaihtui, mutta paluu aloitusnäyttöön epäonnistui"

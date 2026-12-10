@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Already in English (United States)"
+#define MSG_BAD_ELF "Invalid embedded hook ELF"
+#define MSG_NO_SHELLUI "SceShellUI not found"
+#define MSG_EXPORTS "Required ShellUI exports not found"
+#define MSG_WAIT_SITE "No verified ShellUI wait site"
+#define MSG_INJECTION "Hook injection failed"
+#define MSG_HOOK_STATUS "Hook completion unconfirmed"
+#define MSG_CLEANUP "Hook cleanup failed"
+#define MSG_SCENE_STATUS "Can't read progress scene status"
+#define MSG_HOME_INIT "Can't initialize Home navigation"
+#define MSG_LOCALE_CHECK "Scene ended, but language is unconfirmed"
+#define MSG_SCENE_TIMEOUT "Scene check timed out. Home skipped"
+#define MSG_WATCH_RELEASE "Scene cleanup failed. Home skipped"
+#define MSG_SWITCH_FAILURE "Language change or confirmation failed (%#x)"
+#define MSG_HOME_FAILURE "Language changed, but couldn't return Home"

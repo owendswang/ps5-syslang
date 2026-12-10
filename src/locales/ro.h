@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Limba este deja română"
+#define MSG_BAD_ELF "ELF-ul integrat al hookului este invalid"
+#define MSG_NO_SHELLUI "SceShellUI nu a fost găsit"
+#define MSG_EXPORTS "Lipsesc funcții ShellUI necesare"
+#define MSG_WAIT_SITE "Punctul de așteptare ShellUI nu a fost verificat"
+#define MSG_INJECTION "Injectarea hookului a eșuat"
+#define MSG_HOOK_STATUS "Finalizarea hookului nu a fost confirmată"
+#define MSG_CLEANUP "Resursele hookului nu au putut fi eliberate"
+#define MSG_SCENE_STATUS "Starea ecranului de progres nu poate fi citită"
+#define MSG_HOME_INIT "Navigarea la ecranul principal nu a putut fi inițializată"
+#define MSG_LOCALE_CHECK "Ecran închis, limba nu a fost confirmată"
+#define MSG_SCENE_TIMEOUT "Timp expirat. Fără revenire la ecranul principal"
+#define MSG_WATCH_RELEASE "Curățare eșuată. Fără revenire la ecranul principal"
+#define MSG_SWITCH_FAILURE "Schimbarea sau verificarea limbii a eșuat (%#x)"
+#define MSG_HOME_FAILURE "Limba s-a schimbat, dar revenirea a eșuat"

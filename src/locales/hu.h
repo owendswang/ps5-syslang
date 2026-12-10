@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "A nyelv már magyar"
+#define MSG_BAD_ELF "Érvénytelen beágyazott hook-ELF"
+#define MSG_NO_SHELLUI "Az SceShellUI nem található"
+#define MSG_EXPORTS "A szükséges ShellUI-függvények hiányoznak"
+#define MSG_WAIT_SITE "A ShellUI várakozási pontja nem ellenőrizhető"
+#define MSG_INJECTION "A hook beillesztése sikertelen"
+#define MSG_HOOK_STATUS "A hook befejezése nem igazolható"
+#define MSG_CLEANUP "A hook erőforrásai nem szabadíthatók fel"
+#define MSG_SCENE_STATUS "Az állapotjelző képernyő állapota nem olvasható"
+#define MSG_HOME_INIT "A kezdőképernyőre váltás nem indítható"
+#define MSG_LOCALE_CHECK "Az állapotjelző bezárult, a nyelv nem ellenőrizhető"
+#define MSG_SCENE_TIMEOUT "Időtúllépés. Nincs visszalépés a kezdőképernyőre"
+#define MSG_WATCH_RELEASE "Sikertelen takarítás. Nincs visszalépés a kezdőképernyőre"
+#define MSG_SWITCH_FAILURE "A nyelvváltás vagy ellenőrzés sikertelen (%#x)"
+#define MSG_HOME_FAILURE "A nyelv megváltozott, a visszalépés sikertelen"

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "已是繁體中文"
+#define MSG_BAD_ELF "內嵌 Hook ELF 無效"
+#define MSG_NO_SHELLUI "找不到 SceShellUI"
+#define MSG_EXPORTS "找不到 ShellUI 所需的函式"
+#define MSG_WAIT_SITE "無法確認安全的 ShellUI 等待點"
+#define MSG_INJECTION "Hook 注入失敗"
+#define MSG_HOOK_STATUS "無法確認 Hook 已完成"
+#define MSG_CLEANUP "Hook 資源清理失敗"
+#define MSG_SCENE_STATUS "無法讀取進度畫面狀態"
+#define MSG_HOME_INIT "首頁導覽初始化失敗"
+#define MSG_LOCALE_CHECK "進度畫面已關閉，無法確認語言"
+#define MSG_SCENE_TIMEOUT "切換確認逾時，未返回首頁"
+#define MSG_WATCH_RELEASE "清理切換狀態失敗，未返回首頁"
+#define MSG_SWITCH_FAILURE "語言切換或確認失敗（%#x）"
+#define MSG_HOME_FAILURE "語言已切換，返回首頁失敗"

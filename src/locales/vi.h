@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Đã dùng tiếng Việt"
+#define MSG_BAD_ELF "ELF của hook nhúng không hợp lệ"
+#define MSG_NO_SHELLUI "Không tìm thấy SceShellUI"
+#define MSG_EXPORTS "Thiếu hàm ShellUI cần thiết"
+#define MSG_WAIT_SITE "Chưa xác minh được điểm chờ ShellUI"
+#define MSG_INJECTION "Chèn hook thất bại"
+#define MSG_HOOK_STATUS "Chưa xác nhận hook đã hoàn tất"
+#define MSG_CLEANUP "Không giải phóng được tài nguyên của hook"
+#define MSG_SCENE_STATUS "Không đọc được trạng thái màn hình tiến trình"
+#define MSG_HOME_INIT "Không khởi tạo được điều hướng về màn hình chính"
+#define MSG_LOCALE_CHECK "Màn hình tiến trình đã đóng, chưa xác nhận được ngôn ngữ"
+#define MSG_SCENE_TIMEOUT "Hết thời gian chờ, không về màn hình chính"
+#define MSG_WATCH_RELEASE "Dọn dẹp thất bại, không về màn hình chính"
+#define MSG_SWITCH_FAILURE "Đổi hoặc xác nhận ngôn ngữ thất bại (%#x)"
+#define MSG_HOME_FAILURE "Đã đổi ngôn ngữ nhưng không về được màn hình chính"

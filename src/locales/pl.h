@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Ustawiono już język polski"
+#define MSG_BAD_ELF "Nieprawidłowy ELF wbudowanego hooka"
+#define MSG_NO_SHELLUI "Nie znaleziono SceShellUI"
+#define MSG_EXPORTS "Brak wymaganych funkcji ShellUI"
+#define MSG_WAIT_SITE "Nie potwierdzono punktu oczekiwania ShellUI"
+#define MSG_INJECTION "Nie udało się wstrzyknąć hooka"
+#define MSG_HOOK_STATUS "Nie potwierdzono zakończenia hooka"
+#define MSG_CLEANUP "Nie udało się zwolnić zasobów hooka"
+#define MSG_SCENE_STATUS "Nie można odczytać stanu ekranu postępu"
+#define MSG_HOME_INIT "Nie udało się uruchomić nawigacji do ekranu głównego"
+#define MSG_LOCALE_CHECK "Ekran zamknięty, język niepotwierdzony"
+#define MSG_SCENE_TIMEOUT "Przekroczono czas. Bez powrotu do ekranu głównego"
+#define MSG_WATCH_RELEASE "Błąd czyszczenia. Bez powrotu do ekranu głównego"
+#define MSG_SWITCH_FAILURE "Zmiana lub weryfikacja języka nie powiodła się (%#x)"
+#define MSG_HOME_FAILURE "Zmieniono język, ale powrót do ekranu głównego nie powiódł się"

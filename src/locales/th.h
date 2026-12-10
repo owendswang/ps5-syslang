@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "ใช้ภาษาไทยอยู่แล้ว"
+#define MSG_BAD_ELF "ไฟล์ ELF ของฮุกที่ฝังไว้ไม่ถูกต้อง"
+#define MSG_NO_SHELLUI "ไม่พบ SceShellUI"
+#define MSG_EXPORTS "ไม่พบฟังก์ชัน ShellUI ที่จำเป็น"
+#define MSG_WAIT_SITE "ยืนยันจุดรอของ ShellUI ไม่ได้"
+#define MSG_INJECTION "แทรกฮุกไม่สำเร็จ"
+#define MSG_HOOK_STATUS "ยืนยันว่าฮุกทำงานเสร็จไม่ได้"
+#define MSG_CLEANUP "คืนทรัพยากรของฮุกไม่สำเร็จ"
+#define MSG_SCENE_STATUS "อ่านสถานะหน้าจอความคืบหน้าไม่ได้"
+#define MSG_HOME_INIT "เริ่มการไปหน้าหลักไม่สำเร็จ"
+#define MSG_LOCALE_CHECK "หน้าจอความคืบหน้าปิดแล้ว แต่ยืนยันภาษาไม่ได้"
+#define MSG_SCENE_TIMEOUT "หมดเวลา จึงไม่กลับหน้าหลัก"
+#define MSG_WATCH_RELEASE "ล้างสถานะไม่สำเร็จ จึงไม่กลับหน้าหลัก"
+#define MSG_SWITCH_FAILURE "เปลี่ยนหรือยืนยันภาษาไม่สำเร็จ (%#x)"
+#define MSG_HOME_FAILURE "เปลี่ยนภาษาแล้ว แต่กลับหน้าหลักไม่สำเร็จ"

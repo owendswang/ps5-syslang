@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Già in italiano"
+#define MSG_BAD_ELF "ELF del hook integrato non valido"
+#define MSG_NO_SHELLUI "SceShellUI non trovato"
+#define MSG_EXPORTS "Funzioni di ShellUI non trovate"
+#define MSG_WAIT_SITE "Punto di attesa di ShellUI non verificato"
+#define MSG_INJECTION "Iniezione del hook non riuscita"
+#define MSG_HOOK_STATUS "Fine del hook non confermata"
+#define MSG_CLEANUP "Risorse del hook non liberate"
+#define MSG_SCENE_STATUS "Stato della schermata di avanzamento illeggibile"
+#define MSG_HOME_INIT "Avvio della navigazione alla Home non riuscito"
+#define MSG_LOCALE_CHECK "Schermata chiusa, lingua non confermata"
+#define MSG_SCENE_TIMEOUT "Tempo scaduto. Nessun ritorno alla Home"
+#define MSG_WATCH_RELEASE "Pulizia non riuscita. Nessun ritorno alla Home"
+#define MSG_SWITCH_FAILURE "Cambio o verifica della lingua non riusciti (%#x)"
+#define MSG_HOME_FAILURE "Lingua cambiata, ritorno alla Home non riuscito"

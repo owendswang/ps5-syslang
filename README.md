@@ -19,6 +19,9 @@ smaller set, override `LANGUAGES` with `code:id` pairs:
 make LANGUAGES="en-US:1 zh-Hans:11"
 ```
 
+Notification text lives in [src/locales](src/locales). Each ELF includes only
+the notification text for its target language.
+
 ## Output
 
 ```text

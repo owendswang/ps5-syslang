@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Уже выбран русский"
+#define MSG_BAD_ELF "Недопустимый ELF встроенного хука"
+#define MSG_NO_SHELLUI "SceShellUI не найден"
+#define MSG_EXPORTS "Не найдены функции ShellUI"
+#define MSG_WAIT_SITE "Точка ожидания ShellUI не подтверждена"
+#define MSG_INJECTION "Не удалось внедрить хук"
+#define MSG_HOOK_STATUS "Завершение хука не подтверждено"
+#define MSG_CLEANUP "Не удалось освободить ресурсы хука"
+#define MSG_SCENE_STATUS "Не удалось прочитать состояние экрана прогресса"
+#define MSG_HOME_INIT "Не удалось настроить переход на главный экран"
+#define MSG_LOCALE_CHECK "Экран закрыт, язык не подтверждён"
+#define MSG_SCENE_TIMEOUT "Время ожидания истекло. Возврат на главный экран отменён"
+#define MSG_WATCH_RELEASE "Ошибка очистки. Возврат на главный экран отменён"
+#define MSG_SWITCH_FAILURE "Не удалось сменить или подтвердить язык (%#x)"
+#define MSG_HOME_FAILURE "Язык изменён, но вернуться на главный экран не удалось"

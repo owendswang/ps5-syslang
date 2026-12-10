@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "اللغة بالفعل العربية"
+#define MSG_BAD_ELF "ملف ELF المضمّن للربط غير صالح"
+#define MSG_NO_SHELLUI "تعذّر العثور على SceShellUI"
+#define MSG_EXPORTS "دوال ShellUI المطلوبة غير موجودة"
+#define MSG_WAIT_SITE "تعذّر التحقق من نقطة انتظار ShellUI"
+#define MSG_INJECTION "فشل حقن كود الربط"
+#define MSG_HOOK_STATUS "تعذّر تأكيد اكتمال كود الربط"
+#define MSG_CLEANUP "فشل تحرير موارد كود الربط"
+#define MSG_SCENE_STATUS "تعذّرت قراءة حالة شاشة التقدم"
+#define MSG_HOME_INIT "تعذّرت تهيئة الانتقال إلى الشاشة الرئيسية"
+#define MSG_LOCALE_CHECK "أُغلقت شاشة التقدم وتعذّر تأكيد اللغة"
+#define MSG_SCENE_TIMEOUT "انتهت المهلة. لم تتم العودة إلى الشاشة الرئيسية"
+#define MSG_WATCH_RELEASE "فشل التنظيف. لم تتم العودة إلى الشاشة الرئيسية"
+#define MSG_SWITCH_FAILURE "فشل تغيير اللغة أو تأكيدها (%#x)"
+#define MSG_HOME_FAILURE "تغيّرت اللغة وتعذّرت العودة إلى الشاشة الرئيسية"

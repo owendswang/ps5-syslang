@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Sudah memakai Bahasa Indonesia"
+#define MSG_BAD_ELF "ELF hook bawaan tidak valid"
+#define MSG_NO_SHELLUI "SceShellUI tidak ditemukan"
+#define MSG_EXPORTS "Fungsi ShellUI yang diperlukan tidak ditemukan"
+#define MSG_WAIT_SITE "Titik tunggu ShellUI belum terverifikasi"
+#define MSG_INJECTION "Gagal menyisipkan hook"
+#define MSG_HOOK_STATUS "Penyelesaian hook belum terkonfirmasi"
+#define MSG_CLEANUP "Gagal melepas sumber daya hook"
+#define MSG_SCENE_STATUS "Status layar progres tidak dapat dibaca"
+#define MSG_HOME_INIT "Gagal memulai navigasi ke layar utama"
+#define MSG_LOCALE_CHECK "Layar progres ditutup, bahasa belum terkonfirmasi"
+#define MSG_SCENE_TIMEOUT "Waktu habis, layar utama dilewati"
+#define MSG_WATCH_RELEASE "Pembersihan gagal, layar utama dilewati"
+#define MSG_SWITCH_FAILURE "Gagal mengganti atau mengonfirmasi bahasa (%#x)"
+#define MSG_HOME_FAILURE "Bahasa berubah, tetapi gagal kembali ke layar utama"

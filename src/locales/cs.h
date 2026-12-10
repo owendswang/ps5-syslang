@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Jazyk je již nastaven na češtinu"
+#define MSG_BAD_ELF "Neplatný vestavěný ELF hooku"
+#define MSG_NO_SHELLUI "SceShellUI nebylo nalezeno"
+#define MSG_EXPORTS "Chybí potřebné funkce ShellUI"
+#define MSG_WAIT_SITE "Čekací bod ShellUI nebyl ověřen"
+#define MSG_INJECTION "Vložení hooku selhalo"
+#define MSG_HOOK_STATUS "Dokončení hooku nebylo potvrzeno"
+#define MSG_CLEANUP "Zdroje hooku se nepodařilo uvolnit"
+#define MSG_SCENE_STATUS "Nelze načíst stav obrazovky průběhu"
+#define MSG_HOME_INIT "Nelze inicializovat přechod na domovskou obrazovku"
+#define MSG_LOCALE_CHECK "Obrazovka je zavřená, jazyk nebyl potvrzen"
+#define MSG_SCENE_TIMEOUT "Čas vypršel. Bez návratu na domovskou obrazovku"
+#define MSG_WATCH_RELEASE "Úklid selhal. Bez návratu na domovskou obrazovku"
+#define MSG_SWITCH_FAILURE "Změna nebo ověření jazyka selhalo (%#x)"
+#define MSG_HOME_FAILURE "Jazyk změněn, návrat na domovskou obrazovku selhal"

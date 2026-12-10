@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Staat al op Nederlands"
+#define MSG_BAD_ELF "Ongeldig ingebouwd hook-ELF"
+#define MSG_NO_SHELLUI "SceShellUI niet gevonden"
+#define MSG_EXPORTS "Vereiste ShellUI-functies niet gevonden"
+#define MSG_WAIT_SITE "Geen geverifieerd ShellUI-wachtpunt"
+#define MSG_INJECTION "Hook-injectie mislukt"
+#define MSG_HOOK_STATUS "Einde van de hook niet bevestigd"
+#define MSG_CLEANUP "Opruimen van de hook mislukt"
+#define MSG_SCENE_STATUS "Status van voortgangsscherm onleesbaar"
+#define MSG_HOME_INIT "Navigatie naar beginscherm kon niet starten"
+#define MSG_LOCALE_CHECK "Scherm gesloten, taal niet bevestigd"
+#define MSG_SCENE_TIMEOUT "Tijd verstreken. Niet terug naar beginscherm"
+#define MSG_WATCH_RELEASE "Opruimen mislukt. Niet terug naar beginscherm"
+#define MSG_SWITCH_FAILURE "Taal wijzigen of bevestigen mislukt (%#x)"
+#define MSG_HOME_FAILURE "Taal gewijzigd, terug naar beginscherm mislukt"

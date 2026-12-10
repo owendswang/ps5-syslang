@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Уже вибрано українську"
+#define MSG_BAD_ELF "Некоректний ELF вбудованого хука"
+#define MSG_NO_SHELLUI "SceShellUI не знайдено"
+#define MSG_EXPORTS "Не знайдено потрібні функції ShellUI"
+#define MSG_WAIT_SITE "Точку очікування ShellUI не підтверджено"
+#define MSG_INJECTION "Не вдалося вставити хук"
+#define MSG_HOOK_STATUS "Завершення хука не підтверджено"
+#define MSG_CLEANUP "Не вдалося звільнити ресурси хука"
+#define MSG_SCENE_STATUS "Не вдалося прочитати стан екрана прогресу"
+#define MSG_HOME_INIT "Не вдалося налаштувати перехід на головний екран"
+#define MSG_LOCALE_CHECK "Екран закрито, мову не підтверджено"
+#define MSG_SCENE_TIMEOUT "Час вичерпано. Повернення на головний екран пропущено"
+#define MSG_WATCH_RELEASE "Збій очищення. Повернення на головний екран пропущено"
+#define MSG_SWITCH_FAILURE "Не вдалося змінити або підтвердити мову (%#x)"
+#define MSG_HOME_FAILURE "Мову змінено, але повернення на головний екран не вдалося"

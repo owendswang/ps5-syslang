@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Språket er allerede norsk"
+#define MSG_BAD_ELF "Ugyldig innebygd ELF for hook"
+#define MSG_NO_SHELLUI "Fant ikke SceShellUI"
+#define MSG_EXPORTS "Nødvendige ShellUI-funksjoner mangler"
+#define MSG_WAIT_SITE "Ingen verifisert venteposisjon i ShellUI"
+#define MSG_INJECTION "Kunne ikke sette inn hooken"
+#define MSG_HOOK_STATUS "Kunne ikke bekrefte at hooken ble ferdig"
+#define MSG_CLEANUP "Kunne ikke frigjøre ressursene til hooken"
+#define MSG_SCENE_STATUS "Kan ikke lese status for fremdriftsskjermen"
+#define MSG_HOME_INIT "Kunne ikke starte navigering til hjemskjermen"
+#define MSG_LOCALE_CHECK "Fremdriftsskjermen er lukket, språket er ubekreftet"
+#define MSG_SCENE_TIMEOUT "Tidsavbrudd. Går ikke tilbake til hjemskjermen"
+#define MSG_WATCH_RELEASE "Opprydding mislyktes. Går ikke tilbake til hjemskjermen"
+#define MSG_SWITCH_FAILURE "Språkbytte eller kontroll mislyktes (%#x)"
+#define MSG_HOME_FAILURE "Språket er endret, men retur til hjemskjermen mislyktes"

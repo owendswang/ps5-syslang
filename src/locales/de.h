@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Bereits auf Deutsch"
+#define MSG_BAD_ELF "Ungültige ELF-Datei des integrierten Hooks"
+#define MSG_NO_SHELLUI "SceShellUI nicht gefunden"
+#define MSG_EXPORTS "Benötigte ShellUI-Exporte fehlen"
+#define MSG_WAIT_SITE "Kein geprüfter ShellUI-Wartepunkt"
+#define MSG_INJECTION "Hook-Injektion fehlgeschlagen"
+#define MSG_HOOK_STATUS "Hook-Abschluss nicht bestätigt"
+#define MSG_CLEANUP "Hook-Ressourcen konnten nicht freigegeben werden"
+#define MSG_SCENE_STATUS "Status der Fortschrittsanzeige nicht lesbar"
+#define MSG_HOME_INIT "Startbildschirm-Navigation konnte nicht initialisiert werden"
+#define MSG_LOCALE_CHECK "Fortschrittsanzeige beendet, Sprache nicht bestätigt"
+#define MSG_SCENE_TIMEOUT "Zeitlimit erreicht. Keine Rückkehr zum Startbildschirm"
+#define MSG_WATCH_RELEASE "Aufräumen fehlgeschlagen. Keine Rückkehr zum Startbildschirm"
+#define MSG_SWITCH_FAILURE "Sprachwechsel oder Prüfung fehlgeschlagen (%#x)"
+#define MSG_HOME_FAILURE "Sprache geändert, Rückkehr zum Startbildschirm fehlgeschlagen"

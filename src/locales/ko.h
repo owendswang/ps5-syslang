@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "이미 한국어입니다"
+#define MSG_BAD_ELF "내장 후크 ELF가 올바르지 않습니다"
+#define MSG_NO_SHELLUI "SceShellUI를 찾을 수 없습니다"
+#define MSG_EXPORTS "필요한 ShellUI 함수를 찾을 수 없습니다"
+#define MSG_WAIT_SITE "ShellUI의 안전한 대기 지점을 확인할 수 없습니다"
+#define MSG_INJECTION "후크 삽입에 실패했습니다"
+#define MSG_HOOK_STATUS "후크 완료를 확인할 수 없습니다"
+#define MSG_CLEANUP "후크 리소스를 해제하지 못했습니다"
+#define MSG_SCENE_STATUS "진행 화면 상태를 읽을 수 없습니다"
+#define MSG_HOME_INIT "홈 이동을 초기화할 수 없습니다"
+#define MSG_LOCALE_CHECK "진행 화면이 닫혔지만 언어를 확인할 수 없습니다"
+#define MSG_SCENE_TIMEOUT "확인 시간이 초과되어 홈으로 돌아가지 않습니다"
+#define MSG_WATCH_RELEASE "정리에 실패하여 홈으로 돌아가지 않습니다"
+#define MSG_SWITCH_FAILURE "언어 변경 또는 확인에 실패했습니다 (%#x)"
+#define MSG_HOME_FAILURE "언어는 변경됐지만 홈으로 돌아가지 못했습니다"

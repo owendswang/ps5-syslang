@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Dil zaten Türkçe"
+#define MSG_BAD_ELF "Gömülü hook ELF dosyası geçersiz"
+#define MSG_NO_SHELLUI "SceShellUI bulunamadı"
+#define MSG_EXPORTS "Gerekli ShellUI işlevleri bulunamadı"
+#define MSG_WAIT_SITE "ShellUI bekleme noktası doğrulanamadı"
+#define MSG_INJECTION "Hook eklenemedi"
+#define MSG_HOOK_STATUS "Hook işleminin bittiği doğrulanamadı"
+#define MSG_CLEANUP "Hook kaynakları serbest bırakılamadı"
+#define MSG_SCENE_STATUS "İlerleme ekranının durumu okunamadı"
+#define MSG_HOME_INIT "Ana ekrana geçiş başlatılamadı"
+#define MSG_LOCALE_CHECK "İlerleme ekranı kapandı, dil doğrulanamadı"
+#define MSG_SCENE_TIMEOUT "Süre doldu. Ana ekrana dönülmedi"
+#define MSG_WATCH_RELEASE "Temizleme başarısız. Ana ekrana dönülmedi"
+#define MSG_SWITCH_FAILURE "Dil değiştirilemedi veya doğrulanamadı (%#x)"
+#define MSG_HOME_FAILURE "Dil değişti, ancak ana ekrana dönülemedi"

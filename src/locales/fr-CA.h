@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Déjà en français (Canada)"
+#define MSG_BAD_ELF "ELF du hook intégré invalide"
+#define MSG_NO_SHELLUI "SceShellUI introuvable"
+#define MSG_EXPORTS "Exports ShellUI requis introuvables"
+#define MSG_WAIT_SITE "Point d’attente ShellUI non vérifié"
+#define MSG_INJECTION "Échec de l’injection du hook"
+#define MSG_HOOK_STATUS "Fin du hook non confirmée"
+#define MSG_CLEANUP "Échec du nettoyage du hook"
+#define MSG_SCENE_STATUS "État de l’écran de progression illisible"
+#define MSG_HOME_INIT "Navigation vers l’accueil non initialisée"
+#define MSG_LOCALE_CHECK "Écran fermé, langue non confirmée"
+#define MSG_SCENE_TIMEOUT "Délai dépassé. Pas de retour à l’accueil"
+#define MSG_WATCH_RELEASE "Nettoyage en échec. Pas de retour à l’accueil"
+#define MSG_SWITCH_FAILURE "Échec du changement ou de sa vérification (%#x)"
+#define MSG_HOME_FAILURE "Langue changée, retour à l’accueil impossible"

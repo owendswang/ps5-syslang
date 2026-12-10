@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Språket är redan svenska"
+#define MSG_BAD_ELF "Ogiltig inbäddad ELF för hooken"
+#define MSG_NO_SHELLUI "SceShellUI hittades inte"
+#define MSG_EXPORTS "Nödvändiga ShellUI-funktioner saknas"
+#define MSG_WAIT_SITE "Ingen verifierad väntpunkt i ShellUI"
+#define MSG_INJECTION "Kunde inte injicera hooken"
+#define MSG_HOOK_STATUS "Hookens slutförande kunde inte bekräftas"
+#define MSG_CLEANUP "Hookens resurser kunde inte frigöras"
+#define MSG_SCENE_STATUS "Kan inte läsa förloppsskärmens status"
+#define MSG_HOME_INIT "Navigering till hemskärmen kunde inte initieras"
+#define MSG_LOCALE_CHECK "Förloppsskärmen stängdes, språket är obekräftat"
+#define MSG_SCENE_TIMEOUT "Tiden gick ut. Ingen återgång till hemskärmen"
+#define MSG_WATCH_RELEASE "Rensningen misslyckades. Ingen återgång till hemskärmen"
+#define MSG_SWITCH_FAILURE "Språkbyte eller kontroll misslyckades (%#x)"
+#define MSG_HOME_FAILURE "Språket ändrades, men återgången misslyckades"

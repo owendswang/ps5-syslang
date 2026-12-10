@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "すでに日本語です"
+#define MSG_BAD_ELF "内蔵フックのELFが無効です"
+#define MSG_NO_SHELLUI "SceShellUIが見つかりません"
+#define MSG_EXPORTS "ShellUIの必要な関数が見つかりません"
+#define MSG_WAIT_SITE "ShellUIの安全な待機位置を確認できません"
+#define MSG_INJECTION "フックの注入に失敗しました"
+#define MSG_HOOK_STATUS "フックの完了を確認できません"
+#define MSG_CLEANUP "フック後のリソース解放に失敗しました"
+#define MSG_SCENE_STATUS "切替画面の状態を取得できません"
+#define MSG_HOME_INIT "ホームへの移動を初期化できません"
+#define MSG_LOCALE_CHECK "切替画面は終了しましたが、言語を確認できません"
+#define MSG_SCENE_TIMEOUT "切替確認がタイムアウトしました。ホームには戻りません"
+#define MSG_WATCH_RELEASE "切替の終了処理に失敗しました。ホームには戻りません"
+#define MSG_SWITCH_FAILURE "言語の切替または完了確認に失敗しました（%#x）"
+#define MSG_HOME_FAILURE "言語は切り替わりましたが、ホームに戻れません"

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <errno.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -13,6 +12,7 @@
 #include "pt.h"
 #include "hook_args.h"
 #include "syslang_log.h"
+#include SYSLANG_MESSAGES
 
 extern unsigned char shellui_hook_elf[];
 extern unsigned int shellui_hook_elf_len;
@@ -35,49 +35,8 @@ typedef struct NotifyRequest {
   char message[3075];
 } NotifyRequest;
 
-typedef struct LanguageText {
-  const char *name;
-  const char *already_fmt;
-} LanguageText;
 
-#define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
-
-static const LanguageText kLanguageTexts[] = {
-    {"日本語", "すでに%sです"},
-    {"English (United States)", "Already %s"},
-    {"Français", "Déjà en %s"},
-    {"Español", "Ya está en %s"},
-    {"Deutsch", "Bereits %s"},
-    {"Italiano", "Già %s"},
-    {"Nederlands", "Al %s"},
-    {"Português (Portugal)", "Já está em %s"},
-    {"Русский", "Уже %s"},
-    {"한국어", "이미 %s입니다"},
-    {"繁體中文", "已經是%s"},
-    {"简体中文", "已经是%s"},
-    {"Suomi", "Jo %s"},
-    {"Svenska", "Redan %s"},
-    {"Dansk", "Allerede %s"},
-    {"Norsk", "Allerede %s"},
-    {"Polski", "Już %s"},
-    {"Português (Brasil)", "Já está em %s"},
-    {"English (United Kingdom)", "Already %s"},
-    {"Türkçe", "Zaten %s"},
-    {"Español (Latinoamérica)", "Ya está en %s"},
-    {"العربية", "بالفعل %s"},
-    {"Français (Canada)", "Déjà en %s"},
-    {"Čeština", "Již %s"},
-    {"Magyar", "Már %s"},
-    {"Ελληνικά", "Ήδη %s"},
-    {"Română", "Deja %s"},
-    {"ไทย", "เป็น%sอยู่แล้ว"},
-    {"Tiếng Việt", "Đã là %s"},
-    {"Bahasa Indonesia", "Sudah %s"},
-    {"Українська", "Вже %s"},
-};
-
-static int is_valid_language_id(int language_id);
-static void notify(const char *fmt, ...)
+static void __attribute__((format(printf, 1, 2))) notify(const char *fmt, ...)
 {
   NotifyRequest request;
   char message[sizeof(request.message)];
@@ -94,44 +53,9 @@ static void notify(const char *fmt, ...)
   sceKernelSendNotificationRequest(0, &request, sizeof(request), 0);
 }
 
-static const char *language_name_from_id(int language_id)
-{
-  if (!is_valid_language_id(language_id)) {
-    return "Unknown";
-  }
-
-  return kLanguageTexts[language_id].name;
-}
-
-static const char *already_format_from_id(int language_id)
-{
-  if (!is_valid_language_id(language_id)) {
-    return NULL;
-  }
-
-  return kLanguageTexts[language_id].already_fmt;
-}
-
-static void notify_already_language(int language_id)
-{
-  const char *fmt = already_format_from_id(language_id);
-  if (!fmt) {
-    notify("invalid language_id");
-    return;
-  }
-
-  notify(fmt, language_name_from_id(language_id));
-}
-
-static int is_valid_language_id(int language_id)
-{
-  return language_id >= 0 && language_id < (int)ARRAY_SIZE(kLanguageTexts);
-}
-
 static int run_language_hook(pid_t pid, struct syslang_hook_args *args)
 {
   struct elfldr_injection injection = {0};
-  int attached = 0;
   int exec_error = -1;
   for (int attempt = 0; attempt < 5; ++attempt) {
     if (pt_attach_event_wait(pid, 5000)) {
@@ -139,21 +63,16 @@ static int run_language_hook(pid_t pid, struct syslang_hook_args *args)
         usleep(20000);
         continue;
       }
-      notify("could not acquire a verified ShellUI wait site");
+      notify(MSG_WAIT_SITE);
       return -1;
     }
-    attached = 1;
     memset(&injection, 0, sizeof(injection));
     exec_error = elfldr_exec_preserved(pid, shellui_hook_elf, args, &injection);
     if (!exec_error) break;
     if (attempt + 1 < 5) usleep(20000);
   }
-  if (!attached) {
-    notify("could not acquire a verified ShellUI wait site");
-    return -1;
-  }
   if (exec_error) {
-    notify("preserved injection failed");
+    notify(MSG_INJECTION);
     return -1;
   }
   int status = -1;
@@ -162,7 +81,7 @@ static int run_language_hook(pid_t pid, struct syslang_hook_args *args)
     if (status == -1) usleep(50000);
   }
   if (status == -1) {
-    notify("hook completion could not be confirmed");
+    notify(MSG_HOOK_STATUS);
     return -1;
   }
   struct syslang_hook_args result;
@@ -174,13 +93,11 @@ static int run_language_hook(pid_t pid, struct syslang_hook_args *args)
     if (cleanup_error && i + 1 < 250) usleep(20000);
   }
   if (cleanup_error) {
-    notify("language hook returned, but resource cleanup failed (errno=%d img=%#lx args=%#lx boot=%#lx stk=%#lx)",
-           errno, (unsigned long)injection.image, (unsigned long)injection.args,
-           (unsigned long)injection.bootstrap, (unsigned long)injection.stack);
+    notify(MSG_CLEANUP);
     return -1;
   }
   if (read_error) {
-    notify("could not read language scene status");
+    notify(MSG_SCENE_STATUS);
     return -1;
   }
   args->waiting_scene_handle = result.waiting_scene_handle;
@@ -226,7 +143,7 @@ static int wait_for_language_scene(pid_t pid, struct syslang_hook_args *args)
     if (args->scene_ready &&
         (sceSystemServiceParamGetInt(SCE_SYSTEM_SERVICE_PARAM_ID_LANG, &language) != 0 ||
          language != LANGUAGE_ID)) {
-      notify("scene finished, but target language could not be confirmed");
+      notify(MSG_LOCALE_CHECK);
       return 1;
     }
     now = monotonic_seconds();
@@ -234,7 +151,7 @@ static int wait_for_language_scene(pid_t pid, struct syslang_hook_args *args)
     if (args->scene_ready) return 0;
     usleep(100000);
   }
-  notify("language scene completion timed out; Home navigation skipped");
+  notify(MSG_SCENE_TIMEOUT);
   return 1;
 }
 
@@ -247,31 +164,31 @@ int main(void)
   if (sceSystemServiceParamGetInt(SCE_SYSTEM_SERVICE_PARAM_ID_LANG,
                                   &current_language_id) == 0) {
     if (current_language_id == language_id) {
-      notify_already_language(language_id);
+      notify(MSG_ALREADY);
       return 0;
     }
   }
 
   if (elfldr_sanity_check(shellui_hook_elf, shellui_hook_elf_len)) {
-    notify("embedded hook ELF is invalid");
+    notify(MSG_BAD_ELF);
     return 1;
   }
 
   pid_t pid = elfldr_find_pid("SceShellUI");
   if (pid < 0) {
-    notify("SceShellUI not found");
+    notify(MSG_NO_SHELLUI);
     return 1;
   }
 
   struct syslang_hook_args hook_args = {0};
   if (elfldr_resolve_language_args(pid, &hook_args)) {
-    notify("could not resolve ShellUI language hook exports");
+    notify(MSG_EXPORTS);
     return 1;
   }
   int priority = 256;
   (void)sceUserServiceInitialize(&priority);
   if (sceShellUIUtilInitialize() < 0) {
-    notify("could not initialize Home navigation");
+    notify(MSG_HOME_INIT);
     return 1;
   }
   int status = run_language_hook(pid, &hook_args);
@@ -284,19 +201,19 @@ int main(void)
   if (hook_args.waiting_scene_handle) {
     hook_args.operation = SYSLANG_RELEASE_WATCH;
     if (run_language_hook(pid, &hook_args)) {
-      notify("could not finalize scene completion; Home navigation skipped");
+      notify(MSG_WATCH_RELEASE);
       return 1;
     }
   }
   if (status != 0) {
-    notify("language change or scene completion failed (%#x)", status);
+    notify(MSG_SWITCH_FAILURE, (unsigned int)status);
     return 1;
   }
   current_language_id = -1;
   if (elfldr_find_pid("SceShellUI") != pid ||
       sceSystemServiceParamGetInt(SCE_SYSTEM_SERVICE_PARAM_ID_LANG, &current_language_id) ||
       current_language_id != language_id || navigate_home()) {
-    notify("language changed, but Home navigation failed");
+    notify(MSG_HOME_FAILURE);
     return 1;
   }
   return 0;

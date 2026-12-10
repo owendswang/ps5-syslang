@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Η γλώσσα είναι ήδη ελληνικά"
+#define MSG_BAD_ELF "Μη έγκυρο ενσωματωμένο ELF του hook"
+#define MSG_NO_SHELLUI "Δεν βρέθηκε το SceShellUI"
+#define MSG_EXPORTS "Λείπουν απαιτούμενες συναρτήσεις του ShellUI"
+#define MSG_WAIT_SITE "Δεν επαληθεύτηκε σημείο αναμονής του ShellUI"
+#define MSG_INJECTION "Αποτυχία εισαγωγής του hook"
+#define MSG_HOOK_STATUS "Δεν επιβεβαιώθηκε η ολοκλήρωση του hook"
+#define MSG_CLEANUP "Αποτυχία αποδέσμευσης πόρων του hook"
+#define MSG_SCENE_STATUS "Αδυναμία ανάγνωσης κατάστασης της οθόνης προόδου"
+#define MSG_HOME_INIT "Αποτυχία αρχικοποίησης μετάβασης στην αρχική οθόνη"
+#define MSG_LOCALE_CHECK "Η οθόνη έκλεισε, η γλώσσα δεν επιβεβαιώθηκε"
+#define MSG_SCENE_TIMEOUT "Λήξη χρόνου. Δεν έγινε επιστροφή στην αρχική οθόνη"
+#define MSG_WATCH_RELEASE "Αποτυχία εκκαθάρισης. Δεν έγινε επιστροφή στην αρχική οθόνη"
+#define MSG_SWITCH_FAILURE "Αποτυχία αλλαγής ή επιβεβαίωσης γλώσσας (%#x)"
+#define MSG_HOME_FAILURE "Η γλώσσα άλλαξε, αλλά η επιστροφή απέτυχε"

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#define MSG_ALREADY "Sproget er allerede dansk"
+#define MSG_BAD_ELF "Ugyldig indlejret ELF til hook"
+#define MSG_NO_SHELLUI "SceShellUI blev ikke fundet"
+#define MSG_EXPORTS "Påkrævede ShellUI-funktioner mangler"
+#define MSG_WAIT_SITE "Intet verificeret ventepunkt i ShellUI"
+#define MSG_INJECTION "Kunne ikke indsætte hook"
+#define MSG_HOOK_STATUS "Afslutning af hook kunne ikke bekræftes"
+#define MSG_CLEANUP "Kunne ikke frigøre hookens ressourcer"
+#define MSG_SCENE_STATUS "Kan ikke læse statussen for statusskærmen"
+#define MSG_HOME_INIT "Kunne ikke starte navigation til startskærmen"
+#define MSG_LOCALE_CHECK "Statusskærm lukket, sprog ikke bekræftet"
+#define MSG_SCENE_TIMEOUT "Tiden udløb. Ingen retur til startskærmen"
+#define MSG_WATCH_RELEASE "Oprydning mislykkedes. Ingen retur til startskærmen"
+#define MSG_SWITCH_FAILURE "Sprogskift eller kontrol mislykkedes (%#x)"
+#define MSG_HOME_FAILURE "Sproget blev ændret, men retur mislykkedes"

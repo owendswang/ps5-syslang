@@ -713,26 +713,14 @@ elfldr_raise_privileges(pid_t pid) {
 /**
  * Execute an ELF inside the process with the given pid.
  **/
-static int
-elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *injection,
-                 const struct syslang_hook_args *hook_args) {
+int
+elfldr_exec(pid_t pid, int stdio, uint8_t* elf) {
   uint8_t caps[16];
   intptr_t jaildir;
   intptr_t rootdir;
   uint64_t authid;
   int uid;
   int error = 0;
-
-  if(injection) {
-    if(elfldr_prepare_preserved(pid, elf, hook_args, injection)) {
-      error = -1;
-    }
-    if(pt_detach(pid, 0)) {
-      LOG_PERROR("pt_detach");
-      error = -1;
-    }
-    return error;
-  }
 
   // backup privileges
   jaildir = kernel_get_proc_jaildir(pid);
@@ -777,8 +765,7 @@ elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *in
     pt_close(pid, stdio);
   }
 
-  if(injection ? elfldr_prepare_preserved(pid, elf, hook_args, injection)
-               : elfldr_prepare_exec(pid, elf)) {
+  if(elfldr_prepare_exec(pid, elf)) {
     error = -1;
   }
 
@@ -814,14 +801,17 @@ elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *in
 }
 
 int
-elfldr_exec(pid_t pid, int stdio, uint8_t *elf) {
-  return elfldr_exec_impl(pid, stdio, elf, NULL, NULL);
-}
-
-int
 elfldr_exec_preserved(pid_t pid, uint8_t *elf, const struct syslang_hook_args *args,
                       struct elfldr_injection *injection) {
-  return elfldr_exec_impl(pid, -1, elf, injection, args);
+  int error = 0;
+  if(elfldr_prepare_preserved(pid, elf, args, injection)) {
+    error = -1;
+  }
+  if(pt_detach(pid, 0)) {
+    LOG_PERROR("pt_detach");
+    error = -1;
+  }
+  return error;
 }
 
 

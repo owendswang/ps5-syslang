@@ -51,8 +51,8 @@ $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).elf: src/main.cpp src/ho
 $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c: $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).elf
 	xxd -i -n shellui_hook_elf $$< > $$@
 
-$(BUILD_DIR)/syslang-$(call lang_code,$(1)).elf: src/loader.c src/hook_args.h src/syslang_log.h $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c $$(ELFLDR_DIR)/elfldr.c $$(ELFLDR_DIR)/elfldr.h $$(ELFLDR_DIR)/log.h $$(ELFLDR_DIR)/pt.c $$(ELFLDR_DIR)/pt.h $$(ELFLDR_DIR)/thread_bootstrap.S $$(ELFLDR_DIR)/thread_bootstrap.h Makefile $(BUILD_CONFIG) | $(BUILD_DIR)
-	$$(CC) $$(CFLAGS) -DLANGUAGE_ID=$(call lang_id,$(1)) -o $$@ $$(filter %.c %.S,$$^) $$(LDLIBS)
+$(BUILD_DIR)/syslang-$(call lang_code,$(1)).elf: src/loader.c src/hook_args.h src/syslang_log.h src/locales/$(call lang_code,$(1)).h $(INTERMEDIATE_DIR)/shellui-hook-$(call lang_code,$(1)).c $$(ELFLDR_DIR)/elfldr.c $$(ELFLDR_DIR)/elfldr.h $$(ELFLDR_DIR)/log.h $$(ELFLDR_DIR)/pt.c $$(ELFLDR_DIR)/pt.h $$(ELFLDR_DIR)/thread_bootstrap.S $$(ELFLDR_DIR)/thread_bootstrap.h Makefile $(BUILD_CONFIG) | $(BUILD_DIR)
+	$$(CC) $$(CFLAGS) -DLANGUAGE_ID=$(call lang_id,$(1)) -DSYSLANG_MESSAGES='"locales/$(call lang_code,$(1)).h"' -o $$@ $$(filter %.c %.S,$$^) $$(LDLIBS)
 endef
 
 $(foreach lang,$(LANGUAGES),$(eval $(call BUILD_LANGUAGE,$(lang))))
