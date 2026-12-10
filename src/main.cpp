@@ -29,17 +29,12 @@ struct MonoClass;
 struct MonoMethod;
 struct MonoObject;
 struct MonoThread;
-struct MonoClassField;
-struct MonoType;
 
 static MonoDomain *g_root_domain;
-static const syslang_hook_args *g_hook_args;
+static syslang_hook_args *g_hook_args;
 
 #ifndef LANGUAGE_ID
 #define LANGUAGE_ID 11
-#endif
-#ifndef SYSLANG_DIAGNOSTIC
-#define SYSLANG_DIAGNOSTIC 0
 #endif
 
 #if LANGUAGE_ID < 0 || LANGUAGE_ID > 30
@@ -49,21 +44,19 @@ static const syslang_hook_args *g_hook_args;
 static MonoDomain *(*mono_get_root_domain)(void);
 static MonoDomain *(*mono_domain_get)(void);
 static MonoThread *(*mono_thread_attach)(MonoDomain *);
-static void (*mono_thread_detach)(MonoThread *);
 static MonoAssembly *(*mono_domain_assembly_open)(MonoDomain *, const char *);
 static MonoImage *(*mono_assembly_get_image)(MonoAssembly *);
 static MonoClass *(*mono_class_from_name)(MonoImage *, const char *, const char *);
 static MonoObject *(*mono_object_new)(MonoDomain *, MonoClass *);
 static MonoMethod *(*mono_class_get_method_from_name)(MonoClass *, const char *, int);
 static MonoObject *(*mono_runtime_invoke)(MonoMethod *, void *, void **, MonoObject **);
+static MonoMethod *(*mono_object_get_virtual_method)(MonoObject *, MonoMethod *);
 static uint32_t (*mono_gchandle_new)(MonoObject *, int);
+static MonoObject *(*mono_gchandle_get_target)(uint32_t);
 static void (*mono_gchandle_free)(uint32_t);
 static MonoClass *(*mono_object_get_class)(MonoObject *);
 static const char *(*mono_class_get_name)(MonoClass *);
-static MonoClassField *(*mono_class_get_field_from_name)(MonoClass *, const char *);
-static void (*mono_field_get_value)(MonoObject *, MonoClassField *, void *);
-static MonoType *(*mono_class_get_type)(MonoClass *);
-static MonoObject *(*mono_type_get_object)(MonoDomain *, MonoType *);
+static MonoClass *(*mono_class_get_parent)(MonoClass *);
 static void *(*mono_object_unbox)(MonoObject *);
 
 #define LOG_PREFIX "[ps5-syslang]"
@@ -98,11 +91,10 @@ static bool resolve_mono(void)
 
   return mono_get_root_domain && mono_domain_get && mono_thread_attach && mono_domain_assembly_open &&
          mono_assembly_get_image && mono_class_from_name && mono_object_new &&
-         mono_class_get_method_from_name && mono_runtime_invoke && mono_gchandle_new &&
-         mono_gchandle_free && mono_thread_detach &&
-         mono_object_get_class && mono_class_get_name &&
-         mono_class_get_field_from_name && mono_field_get_value &&
-         mono_class_get_type && mono_type_get_object && mono_object_unbox;
+         mono_class_get_method_from_name && mono_runtime_invoke && mono_object_get_virtual_method && mono_gchandle_new &&
+         mono_gchandle_get_target && mono_gchandle_free &&
+         mono_object_get_class && mono_class_get_name && mono_class_get_parent &&
+         mono_object_unbox;
 }
 
 static bool invoke_method(MonoMethod *method, void *instance, void **args,
@@ -119,81 +111,156 @@ static bool invoke_method(MonoMethod *method, void *instance, void **args,
   return true;
 }
 
-static int configured_language_id(void)
-{
-  return LANGUAGE_ID;
-}
+/* Each sample runs briefly at the verified wait site. The loader sleeps outside
+ * ShellUI, allowing the frame thread and scene animations to keep progressing. */
+struct SceneWatch {
+  MonoMethod *app_instance, *active, *manager_instance, *idle;
+  MonoMethod *alive, *parent, *running, *queued;
+  bool valid;
 
-#if SYSLANG_DIAGNOSTIC == 3
-static MonoObject *read_reference(MonoObject *object, const char *name)
-{
-  if (!object) return nullptr;
-  MonoClassField *field = mono_class_get_field_from_name(mono_object_get_class(object), name);
-  MonoObject *value = nullptr;
-  if (field) mono_field_get_value(object, field, &value);
-  return value;
-}
-
-static MonoObject *call_object(MonoClass *klass, MonoObject *object,
-                               const char *name, int argc, void **args = nullptr)
-{
-  MonoMethod *method = mono_class_get_method_from_name(klass, name, argc);
-  if (!method) {
-    log_line("method missing: %s::%s", mono_class_get_name(klass), name);
-    return nullptr;
+  static bool name_is(const char *actual, const char *expected)
+  {
+    if (!actual) return false;
+    while (*actual && *actual == *expected) { ++actual; ++expected; }
+    return *actual == *expected;
   }
-  MonoObject *exception = nullptr;
-  MonoObject *result = mono_runtime_invoke(method, object, args, &exception);
-  if (exception) {
-    log_line("%s exception: %s", name, mono_class_get_name(mono_object_get_class(exception)));
-    return nullptr;
-  }
-  return result;
-}
 
-static MonoObject *find_live_language(MonoImage *shellapp_image)
-{
-  MonoAssembly *assembly = mono_domain_assembly_open(
-      g_root_domain, "/system_ex/common_ex/lib/ReactNative.PUI.dll");
-  MonoImage *image = assembly ? mono_assembly_get_image(assembly) : nullptr;
-  MonoClass *app_class = image ? mono_class_from_name(image, "ReactNative.PUI", "PUIReactApp") : nullptr;
-  MonoClass *language_class = mono_class_from_name(
-      shellapp_image, "ReactNative.Modules.ShellUI.Settings", "LanguageModule");
-  if (!app_class || !language_class) return nullptr;
-  MonoObject *apps = call_object(app_class, nullptr, "GetAllRunningApps", 0);
-  if (!apps) return nullptr;
-  uint32_t apps_handle = mono_gchandle_new(apps, 1);
-  MonoClass *list_class = mono_object_get_class(apps);
-  MonoObject *count_box = call_object(list_class, apps, "get_Count", 0);
-  int count = count_box ? *(int *)mono_object_unbox(count_box) : 0;
-  log_line("running React apps=%d", count);
-  MonoObject *key = mono_type_get_object(g_root_domain, mono_class_get_type(language_class));
-  uint32_t key_handle = key ? mono_gchandle_new(key, 1) : 0;
-  MonoObject *found = nullptr;
-  for (int index = 0; key && index < count && index < 64; ++index) {
-    void *item_args[] = {&index};
-    MonoObject *app = call_object(list_class, apps, "get_Item", 1, item_args);
-    MonoObject *context = read_reference(app, "_reactContext");
-    MonoObject *registry = context ? call_object(mono_object_get_class(context), context,
-                                                "get_NMRegistry", 0) : nullptr;
-    MonoObject *modules = read_reference(registry, "_moduleInstances");
-    if (!modules) continue;
-    MonoObject *module = nullptr;
-    void *lookup_args[] = {key, &module};
-    MonoObject *present = call_object(mono_object_get_class(modules), modules,
-                                      "TryGetValue", 2, lookup_args);
-    log_line("React app[%d]: context=%p registry=%p language=%p", index, context, registry, module);
-    if (present && *(uint8_t *)mono_object_unbox(present) && module &&
-        mono_object_get_class(module) == language_class) {
-      found = module;
-      break;
+  static MonoMethod *find_method(MonoClass *klass, const char *name)
+  {
+    for (; klass; klass = mono_class_get_parent(klass)) {
+      MonoMethod *method = mono_class_get_method_from_name(klass, name, 0);
+      if (method) return method;
     }
+    return nullptr;
   }
-  if (key_handle) mono_gchandle_free(key_handle);
-  mono_gchandle_free(apps_handle);
-  return found;
-}
-#endif
+
+  MonoObject *call(MonoMethod *method, MonoObject *object, void **args = nullptr)
+  {
+    if (!valid) return nullptr;
+    if (object) method = mono_object_get_virtual_method(object, method);
+    if (!method) { valid = false; return nullptr; }
+    MonoObject *exception = nullptr;
+    MonoObject *result = mono_runtime_invoke(method, object, args, &exception);
+    if (exception) {
+      log_line("scene query exception: %s", mono_class_get_name(mono_object_get_class(exception)));
+      valid = false;
+    }
+    return result;
+  }
+
+  bool flag(MonoMethod *method, MonoObject *object)
+  {
+    MonoObject *value = call(method, object);
+    if (!value) {
+      log_line("scene boolean query returned null");
+      valid = false;
+      return false;
+    }
+    return *(uint8_t *)mono_object_unbox(value) != 0;
+  }
+
+  bool resolve()
+  {
+    MonoAssembly *assembly = mono_domain_assembly_open(
+        g_root_domain, "/system_ex/common_ex/lib/Sce.PlayStation.PUI.dll");
+    MonoImage *image = assembly ? mono_assembly_get_image(assembly) : nullptr;
+    if (!image) return false;
+    MonoClass *app = mono_class_from_name(image, "Sce.PlayStation.PUI", "Application");
+    MonoClass *manager = mono_class_from_name(image, "Sce.PlayStation.PUI", "SceneManager");
+    MonoClass *scene = mono_class_from_name(image, "Sce.PlayStation.PUI", "SceneBase");
+    MonoClass *node = mono_class_from_name(image, "Sce.PlayStation.PUI", "UINode");
+    if (!app || !manager || !scene || !node) return false;
+    app_instance = mono_class_get_method_from_name(app, "get_Instance", 0);
+    active = mono_class_get_method_from_name(app, "get_FocusActiveScene", 0);
+    manager_instance = mono_class_get_method_from_name(manager, "get_Instance", 0);
+    // The spelling is taken from the PUI metadata.
+    idle = mono_class_get_method_from_name(manager, "IsSeneQueueIdle", 0);
+    alive = mono_class_get_method_from_name(scene, "get_IsAlive", 0);
+    parent = mono_class_get_method_from_name(scene, "get_SuperScene", 0);
+    running = mono_class_get_method_from_name(node, "IsTransitionRunning", 0);
+    queued = mono_class_get_method_from_name(node, "IsTransitionQueueing", 0);
+    valid = app_instance && active && manager_instance && idle &&
+            alive && parent && running && queued;
+    return valid;
+  }
+
+  int sample(bool finalize = false)
+  {
+    g_hook_args->scene_ready = 0;
+    MonoObject *app = call(app_instance, nullptr);
+    uint32_t app_handle = app ? mono_gchandle_new(app, 1) : 0;
+    MonoObject *manager = call(manager_instance, nullptr);
+    uint32_t manager_handle = manager ? mono_gchandle_new(manager, 1) : 0;
+    if (!app || !manager) valid = false;
+    MonoObject *focus = valid ? call(active, app) : nullptr;
+    uint32_t focus_handle = focus ? mono_gchandle_new(focus, 1) : 0;
+
+    const char *focus_class = focus ? mono_class_get_name(mono_object_get_class(focus)) : "none";
+    if (valid && focus && !g_hook_args->waiting_scene_handle &&
+        (name_is(focus_class, "SystemLanguageChangingScene") || name_is(focus_class, "WaitingScene"))) {
+      g_hook_args->waiting_scene_handle = mono_gchandle_new(focus, 1);
+      g_hook_args->waiting_scene_started = 0;
+    }
+
+    bool finished = false;
+    if (valid && g_hook_args->waiting_scene_handle) {
+      MonoObject *waiting = mono_gchandle_get_target(g_hook_args->waiting_scene_handle);
+      if (!waiting) valid = false;
+      else {
+        MonoMethod *unloaded = find_method(mono_object_get_class(waiting), "get_IsUnloaded");
+        if (!unloaded) valid = false;
+        else {
+          finished = flag(unloaded, waiting);
+          MonoMethod *killed = find_method(mono_object_get_class(waiting), "get_IsKilled");
+          if (!finished && killed) finished = flag(killed, waiting);
+          // A newly queued scene can initially report Unloaded. Require this
+          // exact object to have reached Alive before accepting its teardown.
+          if (!finished && flag(alive, waiting))
+            g_hook_args->waiting_scene_started = 1;
+        }
+      }
+    }
+    bool quiet = valid && flag(idle, manager);
+    log_line("scene queue idle=%d", quiet);
+    if (!focus) quiet = false;
+    // Include ancestor transitions, which can animate an otherwise idle child.
+    int depth = 0;
+    for (MonoObject *scene = focus; scene && quiet;) {
+      uint32_t scene_handle = mono_gchandle_new(scene, 1);
+      bool is_alive = flag(alive, scene);
+      bool is_running = flag(running, scene);
+      bool is_queued = flag(queued, scene);
+      log_line("scene ancestor[%d]: %s alive=%d running=%d queued=%d", depth,
+               mono_class_get_name(mono_object_get_class(scene)), is_alive, is_running, is_queued);
+      if (++depth > 64 || !is_alive || is_running || is_queued)
+        quiet = false;
+      MonoObject *next = quiet ? call(parent, scene) : nullptr;
+      mono_gchandle_free(scene_handle);
+      scene = next;
+    }
+    bool started = g_hook_args->waiting_scene_started != 0;
+    bool ready = valid && started && finished && quiet;
+    if (ready && finalize) {
+      // Check for a scene change during the ancestor queries before releasing
+      // the observation root and returning readiness to the loader.
+      ready = call(active, app) == focus && flag(idle, manager) &&
+              flag(alive, focus) && !flag(running, focus) && !flag(queued, focus);
+      if (valid && ready) {
+        mono_gchandle_free(g_hook_args->waiting_scene_handle);
+        g_hook_args->waiting_scene_handle = 0;
+        g_hook_args->waiting_scene_started = 0;
+      }
+    }
+    g_hook_args->scene_ready = valid && ready;
+    log_line("scene sample: focus=%s waiting=%u started=%d unloaded=%d quiet=%d valid=%d ready=%u",
+             focus_class, g_hook_args->waiting_scene_handle, started, finished, quiet, valid,
+             g_hook_args->scene_ready);
+    if (focus_handle) mono_gchandle_free(focus_handle);
+    if (manager_handle) mono_gchandle_free(manager_handle);
+    if (app_handle) mono_gchandle_free(app_handle);
+    return valid ? 0 : 1;
+  }
+};
 
 static MonoObject *create_language_promise(uint32_t *handle)
 {
@@ -245,8 +312,7 @@ static int change_system_language(MonoImage *shellapp_image)
     return 1;
   }
 
-  int language_id = configured_language_id();
-  // log_line("configured language_id=%d", language_id);
+  int language_id = LANGUAGE_ID;
   MonoMethod *change = mono_class_get_method_from_name(
       language_class, "ChangeSystemLanguage", 2);
   if (!change) {
@@ -275,11 +341,6 @@ static int change_system_language(MonoImage *shellapp_image)
 static int run_hook(void)
 {
   log_line("hook starting: language=%d", LANGUAGE_ID);
-  if (SYSLANG_DIAGNOSTIC == 1) {
-    log_line("diagnostic native complete");
-    return 0;
-  }
-
   if (!resolve_mono()) {
     log_line("not running in SceShellUI");
     return 1;
@@ -300,6 +361,22 @@ static int run_hook(void)
     return 1;
   }
 
+  SceneWatch watch = {};
+  if (g_hook_args->operation == SYSLANG_RELEASE_WATCH) {
+    if (g_hook_args->waiting_scene_handle)
+      mono_gchandle_free(g_hook_args->waiting_scene_handle);
+    g_hook_args->waiting_scene_handle = 0;
+    g_hook_args->waiting_scene_started = 0;
+    g_hook_args->scene_ready = 0;
+    return 0;
+  }
+  if (!watch.resolve()) {
+    log_line("scene completion APIs unavailable");
+    return 1;
+  }
+  if (g_hook_args->operation == SYSLANG_POLL) return watch.sample(true);
+  if (g_hook_args->operation != SYSLANG_CHANGE) return 1;
+
   MonoAssembly *shellapp = mono_domain_assembly_open(
       g_root_domain,
       "/system_ex/common_ex/lib/Sce.Vsh.ShellUI.ReactNativeShellApp.dll");
@@ -309,24 +386,16 @@ static int run_hook(void)
     return 1;
   }
 
-  int result = 0;
-  if (SYSLANG_DIAGNOSTIC == 2) {
-    log_line("diagnostic Mono complete");
-#if SYSLANG_DIAGNOSTIC == 3
-  } else if (SYSLANG_DIAGNOSTIC == 3) {
-    MonoObject *live = find_live_language(shellapp_image);
-    log_line("diagnostic live module complete: language=%p", live);
-    (void)live;
-#endif
-  } else {
-    result = change_system_language(shellapp_image);
-    log_line("ChangeSystemLanguage invocation result=%d", result);
-  }
+  // Reject an existing language-changing scene before starting another change.
+  if (watch.sample() || g_hook_args->waiting_scene_handle) return 1;
+  int result = change_system_language(shellapp_image);
+  log_line("ChangeSystemLanguage invocation result=%d", result);
+  if (!result) result = watch.sample();
   return result;
 }
 
 /* Ordinary C ABI: no SDK CRT, import loader, heap, or kernel descriptors. */
-extern "C" int syslang_hook_entry(const syslang_hook_args *args)
+extern "C" int syslang_hook_entry(syslang_hook_args *args)
 {
   if (!args) return 1;
 #if SYSLANG_LOGGING

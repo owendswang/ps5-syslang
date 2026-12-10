@@ -17,9 +17,8 @@ HOST_CC ?= cc
 
 SYSLANG_DEBUG ?= 0
 SYSLANG_LOGGING ?= $(SYSLANG_DEBUG)
-SYSLANG_DIAGNOSTIC ?= 0
-BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)-$(SYSLANG_DIAGNOSTIC)
-BUILD_FLAGS := -O0 -DSYSLANG_LOGGING=$(SYSLANG_LOGGING) -DSYSLANG_DIAGNOSTIC=$(SYSLANG_DIAGNOSTIC)
+BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)
+BUILD_FLAGS := -O0 -DSYSLANG_LOGGING=$(SYSLANG_LOGGING)
 ifeq ($(SYSLANG_DEBUG),1)
 BUILD_FLAGS += -g
 else
@@ -29,7 +28,7 @@ endif
 CXXFLAGS := -Wall -Werror $(BUILD_FLAGS) -std=c++17 -Isrc
 CFLAGS := -Wall -Werror $(BUILD_FLAGS) -I$(ELFLDR_DIR)
 HOOK_FLAGS := -nostdlib -nostartfiles -shared -fPIC -ffreestanding -fno-exceptions -fno-rtti -fvisibility=hidden -Wl,-T,src/hook.ld -Wl,-Bsymbolic -Wl,--no-undefined
-LDLIBS := -lSceSystemService -lkernel_sys
+LDLIBS := -lSceSystemService -lSceUserService -lSceShellUIUtil -lkernel_sys
 
 all: $(ELFS)
 

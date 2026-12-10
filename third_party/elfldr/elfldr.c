@@ -457,7 +457,11 @@ elfldr_release_preserved(pid_t pid, struct elfldr_injection *injection,
   }
 #define RELEASE(field, size) \
   if(injection->field) { \
-    if(pt_munmap(pid, injection->field, (size))) error = -1; \
+    int _unmap_err = -1; \
+    for(int _u = 0; _u < 3 && _unmap_err; ++_u) { \
+      _unmap_err = pt_munmap(pid, injection->field, (size)); \
+    } \
+    if(_unmap_err) error = -1; \
     else { \
       VERIFY_UNMAP(pid, injection->field, (size), resume->r_rip); \
       injection->field = 0; \
@@ -491,11 +495,15 @@ elfldr_prepare_preserved(pid_t pid, uint8_t *elf, const struct syslang_hook_args
 
   memset(injection, 0, sizeof(*injection));
   if(pt_getregs(pid, &original)) {
+    SYSLANG_LOG("[syslang-inject] pt_getregs failed errno=%d\n", errno);
     return -1;
   }
   injection->thread_id = pt_get_thread_id(pid);
   injection->original_rsp = original.r_rsp;
-  if(injection->thread_id <= 0) return -1;
+  if(injection->thread_id <= 0) {
+    SYSLANG_LOG("[syslang-inject] pt_get_thread_id=%d errno=%d\n", injection->thread_id, errno);
+    return -1;
+  }
   if(code_size > PAGE_SIZE || !(code = malloc(code_size))) {
     return -1;
   }
@@ -503,6 +511,8 @@ elfldr_prepare_preserved(pid_t pid, uint8_t *elf, const struct syslang_hook_args
   stack = pt_mmap(pid, 0, stack_size, PROT_READ | PROT_WRITE,
                   MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
   if(stack == -1) {
+    SYSLANG_LOG("[syslang-inject] stack pt_mmap failed errno=%d pt_errno=%d\n",
+                errno, pt_errno(pid));
     free(code);
     return -1;
   }
@@ -596,7 +606,7 @@ fail:
 
 int
 elfldr_cleanup_preserved(pid_t pid, struct elfldr_injection *injection) {
-  struct reg resume, scratch;
+  struct reg resume = {0}, scratch;
   int status = -1;
   if(!injection->status_addr || !injection->stack ||
      kernel_proc_copyout(pid, injection->status_addr, &status, sizeof(status)) ||
@@ -605,9 +615,33 @@ elfldr_cleanup_preserved(pid_t pid, struct elfldr_injection *injection) {
    * needs its state page. Reacquire the same original wait frame first. */
   if(pt_attach_event_wait(pid, 5000)) return -1;
   int error = -1;
-  if(pt_get_thread_id(pid) != injection->thread_id ||
-     pt_getregs(pid, &resume) || resume.r_rsp != injection->original_rsp) {
-    LOG_PUTS("cleanup deferred: original thread has not returned to its wait frame");
+  int tid = pt_get_thread_id(pid);
+  int ready = 0;
+  if(tid == injection->thread_id) {
+    if(!pt_getregs(pid, &resume)) {
+      ready = resume.r_rsp == injection->original_rsp;
+#ifndef SYSLANG_INJECTION_HOST_TEST
+      if(!ready) {
+        uintptr_t rip = (uintptr_t)resume.r_rip;
+        uintptr_t rsp = (uintptr_t)resume.r_rsp;
+        ready = (rip < (uintptr_t)injection->bootstrap ||
+                 rip >= (uintptr_t)injection->bootstrap + 2 * PAGE_SIZE) &&
+                (rsp < (uintptr_t)injection->stack ||
+                 rsp >= (uintptr_t)injection->stack + 0x10000);
+      }
+#endif
+    }
+  }
+#ifndef SYSLANG_INJECTION_HOST_TEST
+  else if(tid > 0 && !pt_getregs(pid, &resume)) {
+    /* status != -1 was already observed; another thread at a verified
+     * event-wait site can safely unmap the completed trampoline pages. */
+    ready = 1;
+  }
+#endif
+  if(!ready) {
+    SYSLANG_LOG("[syslang-inject] cleanup deferred: tid=%d expected=%d rsp=%#lx expected=%#lx\n",
+                tid, injection->thread_id, resume.r_rsp, injection->original_rsp);
     goto detach;
   }
   scratch = resume;
@@ -686,12 +720,29 @@ elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *in
   intptr_t jaildir;
   intptr_t rootdir;
   uint64_t authid;
+  int uid;
   int error = 0;
+
+  if(injection) {
+    if(elfldr_prepare_preserved(pid, elf, hook_args, injection)) {
+      error = -1;
+    }
+    if(pt_detach(pid, 0)) {
+      LOG_PERROR("pt_detach");
+      error = -1;
+    }
+    return error;
+  }
 
   // backup privileges
   jaildir = kernel_get_proc_jaildir(pid);
   if(!(rootdir=kernel_get_proc_rootdir(pid))) {
     LOG_PUTS("kernel_get_proc_rootdir failed");
+    pt_detach(pid, 0);
+    return -1;
+  }
+  if((uid=kernel_get_ucred_uid(pid)) < 0) {
+    LOG_PUTS("kernel_get_ucred_uid failed");
     pt_detach(pid, 0);
     return -1;
   }
@@ -738,6 +789,10 @@ elfldr_exec_impl(pid_t pid, int stdio, uint8_t* elf, struct elfldr_injection *in
   }
   if(kernel_set_proc_rootdir(pid, rootdir)) {
     LOG_PUTS("kernel_set_proc_rootdir failed");
+    error = -1;
+  }
+  if(kernel_set_ucred_uid(pid, (unsigned int)uid)) {
+    LOG_PUTS("kernel_set_ucred_uid failed");
     error = -1;
   }
 

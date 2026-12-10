@@ -6,3 +6,4 @@ hook-build/
 diagnostics/
 .*/
 /tests/
+AGENT.md

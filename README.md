@@ -5,6 +5,7 @@ Small PS5 payload for switching the ShellUI system language.
 ## Build
 
 It needs [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk).
+The SDK must include the `libSceShellUIUtil` link stub.
 The modified `elfldr` source files are included in `third_party/elfldr`.
 
 ```bash
@@ -31,7 +32,7 @@ Intermediate hook build files are kept under `hook-build/`.
 
 ## Usage
 
-Send the ELF for the target language code to `ps5-elfldr` (9021 port or `Payload Manager`). The loader finds `SceShellUI` and injects the embedded hook.
+Send the ELF for the target language code to `ps5-elfldr` (9021 port or `Payload Manager`). The loader finds `SceShellUI` and injects the embedded hook. And it observes the language-changing scene unloaded, then return to home screen.
 
 Examples:
 
@@ -87,7 +88,7 @@ Notifications are only shown for errors or when the target language is already a
 
 ## Credits
 
-- **[etaHEN](https://github.com/etaHEN/etaHEN):** Reference for the ShellUI hooking method.
+- **[etaHEN](https://github.com/etaHEN/etaHEN):** Reference for the ShellUI hooking method and returning to Home through the ShellUI URI API.
 - **[ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr):** by John Törnblom. Vendored ELF loader code, adapted for this project.
 - **[ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk):** by John Törnblom and contributors. Payload SDK and runtime.
 - **老拾:** For providing Y2JB backup with the JP region account and testing on FW 12.20.
